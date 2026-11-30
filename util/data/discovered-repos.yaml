@@ -20,7 +20,7 @@
 metadata:
   description: Additional subproject repositories discovered in CNCF project organizations. These repos have releases and contain supported package manifests (Go, Cargo, npm, pip, Maven, gem, Dockerfile, etc.).
   auto_generated: true
-  last_updated: "2026-11-23T04:39:57Z"
+  last_updated: "2026-11-30T04:33:10Z"
 repositories:
   - owner: aeraki-mesh
     repo: meta-protocol-proxy
@@ -54,6 +54,38 @@ repositories:
     discovered_by: org-scan from agones-dev/agones
     parent_project: Agones
     parent_repo: agones-dev/agones
+  - owner: ai-openshell
+    repo: console
+    name: console
+    category: security
+    project_status: sandbox
+    discovered_by: org-scan from ai-openshell/openshell
+    parent_project: OpenShell
+    parent_repo: ai-openshell/openshell
+  - owner: ai-openshell
+    repo: sdk-go
+    name: sdk-go
+    category: security
+    project_status: sandbox
+    discovered_by: org-scan from ai-openshell/openshell
+    parent_project: OpenShell
+    parent_repo: ai-openshell/openshell
+  - owner: ai-openshell
+    repo: sdk-python
+    name: sdk-python
+    category: security
+    project_status: sandbox
+    discovered_by: org-scan from ai-openshell/openshell
+    parent_project: OpenShell
+    parent_repo: ai-openshell/openshell
+  - owner: ai-openshell
+    repo: sdk-typescript
+    name: sdk-typescript
+    category: security
+    project_status: sandbox
+    discovered_by: org-scan from ai-openshell/openshell
+    parent_project: OpenShell
+    parent_repo: ai-openshell/openshell
   - owner: alibaba
     repo: Alink
     name: Alink
@@ -3739,6 +3771,14 @@ repositories:
   - owner: dragonflyoss
     repo: dragonfly-sdk
     name: dragonfly-sdk
+    category: registry
+    project_status: graduated
+    discovered_by: org-scan from dragonflyoss/dragonfly
+    parent_project: Dragonfly
+    parent_repo: dragonflyoss/dragonfly
+  - owner: dragonflyoss
+    repo: fuse-backend-rs
+    name: fuse-backend-rs
     category: registry
     project_status: graduated
     discovered_by: org-scan from dragonflyoss/dragonfly
@@ -9183,6 +9223,14 @@ repositories:
     parent_project: KubeVirt
     parent_repo: kubevirt/kubevirt
   - owner: kubevirt
+    repo: virt-import
+    name: virt-import
+    category: build
+    project_status: graduated
+    discovered_by: org-scan from kubevirt/kubevirt
+    parent_project: KubeVirt
+    parent_repo: kubevirt/kubevirt
+  - owner: kubevirt
     repo: virt-template
     name: virt-template
     category: build
@@ -13447,6 +13495,14 @@ repositories:
     parent_project: OpenEverest
     parent_repo: openeverest/openeverest
   - owner: openeverest
+    repo: monitoring-otel
+    name: monitoring-otel
+    category: storage
+    project_status: sandbox
+    discovered_by: org-scan from openeverest/openeverest
+    parent_project: OpenEverest
+    parent_repo: openeverest/openeverest
+  - owner: openeverest
     repo: monitoring-pmm
     name: monitoring-pmm
     category: storage
@@ -13457,6 +13513,14 @@ repositories:
   - owner: openeverest
     repo: monitoring-prometheus
     name: monitoring-prometheus
+    category: storage
+    project_status: sandbox
+    discovered_by: org-scan from openeverest/openeverest
+    parent_project: OpenEverest
+    parent_repo: openeverest/openeverest
+  - owner: openeverest
+    repo: monitoring-releem
+    name: monitoring-releem
     category: storage
     project_status: sandbox
     discovered_by: org-scan from openeverest/openeverest
@@ -13553,6 +13617,14 @@ repositories:
   - owner: openeverest
     repo: provider-cloudnative-pg
     name: provider-cloudnative-pg
+    category: storage
+    project_status: sandbox
+    discovered_by: org-scan from openeverest/openeverest
+    parent_project: OpenEverest
+    parent_repo: openeverest/openeverest
+  - owner: openeverest
+    repo: provider-documentdb
+    name: provider-documentdb
     category: storage
     project_status: sandbox
     discovered_by: org-scan from openeverest/openeverest
@@ -14887,6 +14959,14 @@ repositories:
     parent_project: HAMi
     parent_repo: Project-HAMi/HAMi
   - owner: project-hami
+    repo: gpu-descheduler
+    name: gpu-descheduler
+    category: orchestration
+    project_status: incubating
+    discovered_by: org-scan from Project-HAMi/HAMi
+    parent_project: HAMi
+    parent_repo: Project-HAMi/HAMi
+  - owner: project-hami
     repo: k8s-dra-driver
     name: k8s-dra-driver
     category: orchestration
@@ -16129,6 +16209,14 @@ repositories:
     parent_project: Strimzi
     parent_repo: strimzi/strimzi-kafka-operator
   - owner: strimzi
+    repo: sova
+    name: sova
+    category: messaging
+    project_status: incubating
+    discovered_by: org-scan from strimzi/strimzi-kafka-operator
+    parent_project: Strimzi
+    parent_repo: strimzi/strimzi-kafka-operator
+  - owner: strimzi
     repo: strimzi-kafka-bridge
     name: strimzi-kafka-bridge
     category: messaging
@@ -16877,6 +16965,14 @@ repositories:
   - owner: wasmcloud
     repo: provider-sdk-go
     name: provider-sdk-go
+    category: orchestration
+    project_status: incubating
+    discovered_by: org-scan from wasmCloud/wasmCloud
+    parent_project: wasmCloud
+    parent_repo: wasmCloud/wasmCloud
+  - owner: wasmcloud
+    repo: typescript
+    name: typescript
     category: orchestration
     project_status: incubating
     discovered_by: org-scan from wasmCloud/wasmCloud

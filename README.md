@@ -35,6 +35,10 @@ The SBOM generator:
 
 ## Storage
 
+Source cryptography inventories are available through the experimental
+[CBOM generation path](#source-cbom-generation). CBOMs use separate object
+names and never replace the software inventory.
+
 Generated SBOMs are stored in two OCI S3-compatible buckets:
 
 | Bucket | Content |
@@ -481,11 +485,197 @@ bash util/tests/postprocess-spdx3.sh        # SPDX 3 post-processing
 bash util/tests/migrate-subproject-keys.sh  # migration plan (stubbed aws, no bucket access)
 bash util/tests/s3-upload.sh
 bash util/tests/prepare-project-matrix.sh
+bash util/tests/cbom-plan.sh
+bash util/tests/cbom-worker.sh
+python3 -m unittest discover -s util/tests -p test_cbom.py
 bash util/tests/generate-sandbox-sbom.sh
 python3 -m unittest discover -s util/tests -p test_sandbox_applications.py
 (cd util/discover-repos && go test ./...)
 (cd util/generate-index && go test ./...)
 ```
+
+## Source CBOM generation
+
+The generation workflow can produce **CycloneDX 1.6 cryptographic inventories**
+in parallel with its existing software inventories. It uses CBOMkit-action 2.3.0
+for Go, Java and Python, cdxgen 13.9.0 for JavaScript/TypeScript,
+Rusi 4.4.0 for Rust and Dosai 5.0.0 for C#.
+CBOMkit, cdxgen and Dosai produce native CycloneDX. Rusi's JSON evidence is
+translated into CycloneDX components without local crypto detection rules or
+invented OIDs/key sizes. Image digests and downloaded binary checksums are
+pinned in `util/cbom/Dockerfile`.
+
+The entry point remains `.github/workflows/generate-sbom.yml`, displayed as
+**Generate SBOMs and CBOMs for CNCF Projects**. It owns the schedule, manual
+inputs and shared repository/release planning. Two reusable workflows,
+`reusable-sbom.yml` and `reusable-cbom.yml`, then run independently in parallel,
+each with its own worker matrix, tool installation, uploads and summary.
+They consume the same plan artifact within the same workflow run; repository
+and release discovery is not repeated. The combined run can still fail if
+either branch fails, without preventing the other branch from completing.
+
+Release source checkouts remain separate in the two worker types, as before.
+Sharing the plan avoids duplicate planning API calls, not duplicate source
+downloads. No source-archive upload/download stage or extra cache is introduced.
+
+**CBOM generation is enabled by default, but remains experimental and is not
+license-approved.** Manual dispatch defaults to `bom_kinds=both`; choose `sbom`
+or `cbom` to run only one type. Scheduled runs generate both types unless the
+repository variable `CBOM_ENABLED=false` explicitly disables scheduled CBOMs.
+This default is an operational choice, not CNCF license approval.
+Top-level Apache-2.0 licenses do not establish the license of every dependency.
+See [CNCF's policy](https://github.com/cncf/foundation/blob/main/policies-guidance/allowed-third-party-license-policy.md)
+and the integration-specific internal-tooling guidance in its
+[exception form](https://github.com/cncf/foundation/blob/main/.github/ISSUE_TEMPLATE/license-exception-request.yaml).
+
+### Other languages and mixed-language repositories
+
+| Source | Engine | Important limits |
+|--------|--------|------------------|
+| Go | CBOMkit | Known stdlib and selected `x/crypto` APIs; custom wrappers, standalone block-cipher setup and build-tag/platform variants can be missed |
+| Java | CBOMkit | JCA/Bouncy Castle detection; no build is run, so unresolved symbols reduce accuracy |
+| Python | CBOMkit | Primarily `cryptography` APIs, not every Python crypto library |
+| JavaScript / TypeScript | cdxgen | Source algorithm detection; only supported algorithm/OID mappings |
+| Rust | Rusi | Stable syntax backend; known crypto APIs; source index has no dependencies, upstream Cargo config or toolchain; macros, features and type resolution may be missed |
+| C# | Dosai | No build/restore; algorithm families can be less specific than source calls; source locations, operation symbols and crypto-misuse findings retained |
+| C/C++, Ruby, Kotlin, PHP, shell, PowerShell, CUDA, assembly and other recognised source languages | No verified source engine yet | Explicitly unsupported, not crypto-free |
+
+Language discovery walks the release source tree, including nested modules.
+Each applicable engine/language runs; JS and TS share a single pass.
+CBOMkit scans repository-relative source files in one source-only index:
+upstream build descriptors are replaced by empty index markers in the temporary
+copy, avoiding upstream module-relative filename collisions and skipped loose
+sources. The checkout and source file contents are unchanged.
+Rust uses a dependency-free Cargo index with every source file registered as a
+target, including nested crates and loose sources. Cargo/rustc 1.100.0 provide
+metadata and host configuration only; the compiler backend, builds, dependency
+resolution and upstream build scripts are not enabled.
+cdxgen's pinned Rust route skips Rusi when dependency installation is disabled,
+so Rusi is invoked directly rather than relaxing our no-build boundary.
+The pinned Rusi detects the tested SHA-256/SHA-512/AES-GCM calls but misses
+`Sha384::digest`, even in a file it successfully parses; language support is
+not a guarantee of every crypto API or algorithm.
+The outputs are merged into one document, with namespaced component references
+and preserved crypto properties, source evidence, dependency graphs and
+producer vulnerability findings.
+Metadata records detected/scanned/unsupported languages, the exact commit,
+scanner versions/image identity and coverage limitations.
+
+A mixed Go/Rust project scans both languages. A Go/C++ project yields a
+**partial** CBOM with C++ listed as unsupported.
+A C++-only project yields an **unsupported result, not an empty CBOM**.
+One failed scanner prevents publishing that release's merged CBOM; its successful
+SBOM is unaffected. A successful scan with zero findings is reported separately
+and does **not** prove that the project contains no cryptography.
+`source-only` means no detected unsupported source languages, not complete coverage.
+Unrecognised extensions and unsupported APIs may still be missed.
+Notebooks, Cython, Objective-C/C++, Groovy, Dart, Julia, Zig and several smaller
+source languages are recognised as unsupported, not silently counted as scanned.
+An ambiguous `.m` file is conservatively labelled `objective-c/matlab`.
+Build/config/template languages (for example Makefile, Dockerfile, HCL and Go
+templates) do not have CBOM engines either; language discovery is not a full
+GitHub Linguist implementation.
+
+Scans exclude symlinks, test/vendor/build directories, `setup.py` and common test filenames.
+The .NET `bin` and `obj` output directories are also excluded.
+Only recognised source files and selected package manifests are staged;
+repository scanner configuration files and `.git` are not mounted.
+No upstream build, install or test script is run. Containers receive no host
+tokens, cloud credentials, home directory or Docker socket, and have networking
+disabled, a read-only source/root filesystem, dropped capabilities, two CPUs,
+6 GiB memory and a ten-minute per-engine timeout. CBOMkit's Java heap is capped
+at 4 GiB rather than its upstream 16 GiB default.
+Offline/source-only operation can reduce symbol resolution.
+Raw scanner logs are withheld because they may contain source literals.
+Raw key values are removed from related-material properties; documents containing
+private-key PEM material are rejected before publication.
+
+These are static source observations, **not** a runtime inventory, a container
+scan, a complete transitive-crypto inventory or a post-quantum readiness verdict.
+Container scanning, runtime tracing and additional language engines are deferred.
+Source-only C/C++ pilots produced no crypto assets even for OpenSSL SHA-256/AES
+positives, despite non-empty usage slices. Ruby also produced no crypto assets,
+but its required Ruby runtime/parser were unavailable. Generic SBOM/parser
+support is therefore not advertised as verified CBOM coverage for these languages.
+Existing local Bash/PowerShell SBOM commands and the sandbox watcher remain SBOM-only.
+
+### Storage, independent retries and backfill
+
+CBOMs use the same project/subproject bucket hierarchy with `_cbom.json`:
+
+```
+argo/3.3.14/argo_3_3_14_cbom.json
+argo/argo-workflows/4.1.4/argo_argo-workflows_4_1_4_cbom.json
+```
+
+They are distinct from release-imported `_cdx.json` SBOMs. The shared planner
+checks each output independently using bucket-qualified object keys:
+an existing SPDX SBOM does not suppress missing CBOM work, and vice versa.
+The CBOM matrix depends only on planning, not the SBOM matrix, and has its own
+worker artifacts and summary. Failures are nonzero and do not stop other releases.
+Unsupported repositories are reported again when selected, not marked complete.
+
+Backfill without changing any existing SBOM:
+
+```bash
+gh workflow run generate-sbom.yml -f bom_kinds=cbom \
+  -f project_filter=argoproj/argo-workflows -f source=discovered \
+  -f exact_tags=v4.1.3,v4.1.4
+
+gh workflow run generate-sbom.yml -f bom_kinds=cbom \
+  -f project_filter=coredns/coredns -f releases_mode=latest -f max_releases=3
+```
+
+`exact_tags` accepts at most ten stable version tags for **one configured
+repository**, bypassing the date window and first-page release discovery.
+Missing tags, branch names, prereleases and nested module tags are rejected.
+`latest` retains the 1-10 release limit. Use `force_regenerate=true` only to
+replace selected BOM types; CBOM-only force never regenerates SPDX.
+Backfilled CBOMs record today's scan time and the resolved historical commit,
+not a fabricated release-time scan.
+
+### Local CBOM generation
+
+Requires Linux amd64, Docker, Python 3.10+ and the pinned Python validator:
+
+```bash
+python3 -m venv .local/cbom/venv
+.local/cbom/venv/bin/pip install -r util/cbom/requirements.txt
+bash util/cbom/setup.sh
+.local/cbom/venv/bin/python util/generate-cbom.py \
+  --source /absolute/path/to/checked-out-release \
+  --owner example --repo project --tag v1.0.0 \
+  --commit "$(git -C /absolute/path/to/checked-out-release rev-parse HEAD)" \
+  --output .local/cbom/project_cbom.json --result .local/cbom/result.json
+```
+
+Use fresh output paths; existing files are not silently overwritten locally.
+`setup.sh` builds the pinned scan image and downloads CycloneDX validation
+schemas. `CBOM_SCHEMA_DIR` can point at an already-provisioned schema directory.
+The CBOMkit JAR is copied unchanged into a pinned UBI 9 / Java 21 runtime;
+its original UBI 8 runtime is too old for cdxgen's bundled native analyzer.
+Run `python3 util/tests/cbom-smoke.py` after setup for real positive and negative
+checks (SHA-256 and AES/AES-GCM; C# SHA-2 family plus explicit SHA256 call evidence)
+in each of the seven supported languages, mixed-language and nested Go/Rust/C#
+checks, retained C# misuse findings, and npm/Cargo/MSBuild execution canaries;
+ordinary unit tests use mocks.
+Unit/shell tests also cover registered extensions, schema/reference failures,
+private-material rejection, scanner errors/timeouts, independent backfill,
+checkout/upload failures, worker summaries and default workflow wiring.
+These checks do not prove support for every cryptographic API or build variant.
+The local result JSON distinguishes generated/partial/unsupported/failed,
+unsupported language names, zero findings and scanner failure. Generated
+documents are schema-validated and checked for duplicate/dangling dependency
+references before upload.
+
+The new scanner projects declare MIT; the Rust toolchain declares Apache-2.0
+OR MIT, and the five direct Dosai NuGet dependencies reviewed declare MIT.
+This does not clear their distributions: Rusi's `unicode-ident` dependency also
+requires Unicode-3.0, Rust notices include Unicode/LLVM-exception terms, and
+Rusi's hosting repository does not meet the policy's ten-star/ten-fork threshold.
+Dosai's complete bundled transitive/runtime inventory remains unresolved.
+The detailed exception-candidate ledger and added license inventory remain
+private, uncommitted session artifacts; no CNCF approval is claimed.
 
 ## Project List
 

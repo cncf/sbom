@@ -1,0 +1,49 @@
+name: Test BOM generation
+
+on:
+  pull_request:
+    paths: ['util/**', '.github/workflows/generate-sbom.yml', '.github/workflows/reusable-sbom.yml', '.github/workflows/reusable-cbom.yml', '.github/workflows/test-cbom.yml']
+  push:
+    paths: ['util/**', '.github/workflows/generate-sbom.yml', '.github/workflows/reusable-sbom.yml', '.github/workflows/reusable-cbom.yml', '.github/workflows/test-cbom.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install test prerequisites
+        run: |
+          python3 -m pip install --quiet -r util/cbom/requirements.txt
+          if ! command -v yq >/dev/null; then
+            curl -fsSL https://github.com/mikefarah/yq/releases/download/v4.45.1/yq_linux_amd64 -o /tmp/yq
+            sudo install -m755 /tmp/yq /usr/local/bin/yq
+          fi
+      - name: Test CBOM coverage, graph preservation and isolation
+        run: python3 -m unittest discover -s util/tests -p test_cbom.py
+      - name: Test planning, independent backfill and uploads
+        run: |
+          bash util/tests/sbom-lib.sh
+          bash util/tests/cbom-plan.sh
+          bash util/tests/cbom-worker.sh
+          bash util/tests/s3-upload.sh
+          bash util/tests/postprocess-cdx.sh
+
+  scanner-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Provision isolated source scanners
+        run: |
+          python3 -m pip install --quiet -r util/cbom/requirements.txt
+          bash util/cbom/setup.sh
+      - name: Verify native findings, mixed coverage and nested modules
+        run: python3 util/tests/cbom-smoke.py

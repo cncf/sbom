@@ -1,0 +1,520 @@
+import contextlib
+import copy
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+
+UTIL = Path(__file__).resolve().parents[1]
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+cbom = load("cbom", UTIL / "generate-cbom.py")
+summary = load("cbom_summary", UTIL / "cbom/summary.py")
+
+
+def document():
+    return {
+        "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+        "metadata": {"component": {"type": "application", "name": "temporary", "bom-ref": "root"}},
+        "components": [{
+            "type": "cryptographic-asset", "bom-ref": "sha", "name": "SHA-256",
+            "cryptoProperties": {"assetType": "algorithm", "oid": "2.16.840.1.101.3.4.2.1",
+                                 "algorithmProperties": {"primitive": "hash"}},
+            "evidence": {"occurrences": [{"location": "src/main.go", "line": 7}]},
+        }],
+        "dependencies": [{"ref": "root", "dependsOn": ["sha"]}, {"ref": "sha", "dependsOn": []}],
+    }
+
+
+class CoverageTests(unittest.TestCase):
+    def test_every_registered_source_extension_is_discovered(self):
+        for extension, language in cbom.EXTENSIONS.items():
+            with self.subTest(extension=extension), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                (root / ("source" + extension)).touch()
+                self.assertEqual(cbom.inventory(root), [language])
+
+    def test_inventory_recurses_modules_and_excludes_tests_symlinks_vendor(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("module/a.go", "other/b.go", "web/a.ts", "src/a.py", "src/b.java",
+                         "native/a.rs", "tests/a.rb", "vendor/a.cpp", "a_test.go"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            (root / "link.rb").symlink_to(root / "module/a.go")
+            self.assertEqual(cbom.inventory(root), ["go", "java", "python", "rust", "typescript"])
+            (root / ".cdxgenrc").write_text('{"installDeps":true}')
+            (root / "package.json").write_text("{}")
+            # Stage outside the source tree, just as the runner does.
+            with tempfile.TemporaryDirectory() as destination:
+                cbom.stage_source(root, Path(destination))
+                self.assertEqual(cbom.inventory(Path(destination)), cbom.inventory(root))
+                self.assertTrue(Path(destination, "package.json").is_file())
+                self.assertFalse(Path(destination, ".cdxgenrc").exists())
+                self.assertFalse(Path(destination, "link.rb").exists())
+
+    def test_merge_namespaces_graph_and_retains_crypto_evidence(self):
+        one = document()
+        original = copy.deepcopy(one)
+        bom = cbom.merge([("go", one), ("java", document())], "org", "repo", "v1.0", "a" * 40,
+                         "Project", ["go", "java", "rust"])
+        self.assertEqual(one, original)
+        self.assertEqual([c["bom-ref"] for c in bom["components"]], ["go:sha", "java:sha"])
+        self.assertEqual(bom["components"][0]["cryptoProperties"],
+                         one["components"][0]["cryptoProperties"])
+        self.assertEqual(bom["components"][0]["evidence"], one["components"][0]["evidence"])
+        root = next(d for d in bom["dependencies"] if d["ref"] == "repository")
+        self.assertEqual(root["dependsOn"], ["go:sha", "java:sha"])
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        self.assertEqual(properties["cncf:cbom:coverage"], "partial")
+        self.assertEqual(json.loads(properties["cncf:cbom:unsupportedLanguages"]), ["rust"])
+        self.assertEqual(bom["metadata"]["component"]["version"], "v1.0")
+        self.assertEqual(properties["cncf:cbom:commit"], "a" * 40)
+
+    def test_cbomkit_source_index_retains_paths_without_nested_module_markers(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            for name in ("go/a.go", "go/child/a.go", "go/child/go.mod",
+                         "java/pom.xml", "java/src/Main.java", "python/setup.py",
+                         "python/pyproject.toml", "python/main.py", "web/main.ts"):
+                path = source / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("source")
+            target = root / "target"
+            cbom.stage_cbomkit(source, target)
+            self.assertEqual((target / "go/child/a.go").read_text(), "source")
+            self.assertFalse((target / "go/child/go.mod").exists())
+            self.assertFalse((target / "python/setup.py").exists())
+            self.assertTrue((target / "go.mod").is_file())
+            self.assertTrue((target / "pyproject.toml").is_file())
+            self.assertTrue((target / "pom.xml").is_file())
+
+    def test_typescript_only_uses_js_engine_but_reports_typescript(self):
+        bom = cbom.merge([("javascript", document())], "o", "r", "v1", "b" * 40, "", ["typescript"])
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        self.assertEqual(json.loads(properties["cncf:cbom:scannedLanguages"]), ["typescript"])
+        self.assertEqual(properties["cncf:cbom:coverage"], "source-only")
+
+    def test_merge_removes_raw_key_values_and_relativizes_evidence(self):
+        value = document()
+        value["components"][0]["evidence"]["occurrences"][0]["location"] = "/src/main.go"
+        value["components"][0]["cryptoProperties"]["relatedCryptoMaterialProperties"] = {
+            "type": "secret-key", "value": "private source literal"}
+        bom = cbom.merge([("go", value)], "o", "r", "v1", "a" * 40, "", ["go"])
+        component = bom["components"][0]
+        self.assertEqual(component["evidence"]["occurrences"][0]["location"], "main.go")
+        self.assertNotIn("value", component["cryptoProperties"]["relatedCryptoMaterialProperties"])
+
+    def test_invalid_producer_format_and_duplicate_refs_fail(self):
+        for field, value in (("bomFormat", "SPDX"), ("specVersion", "1.5")):
+            bad = document()
+            bad[field] = value
+            with self.assertRaises(ValueError):
+                cbom.merge([("go", bad)], "o", "r", "v1", "a" * 40, "", ["go"])
+        bad = document()
+        bad["components"].append(copy.deepcopy(bad["components"][0]))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            cbom.merge([("go", bad)], "o", "r", "v1", "a" * 40, "", ["go"])
+
+    def test_unused_producer_tool_and_annotation_refs_are_not_merged(self):
+        value = document()
+        tool = {"type": "application", "name": "cdxgen", "bom-ref": "tool"}
+        value["metadata"]["tools"] = {"components": [tool]}
+        value["annotations"] = [{"annotator": {"component": tool}}]
+        bom = cbom.merge([("javascript", value)], "o", "r", "v1", "a" * 40, "", ["javascript"])
+        self.assertNotIn("annotations", bom)
+        self.assertEqual(len(bom["components"]), 1)
+
+    def test_unsupported_project_writes_status_not_fake_cbom(self):
+        for extension in (".rb", ".c", ".cpp", ".h"):
+            with self.subTest(extension=extension), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                (root / ("main" + extension)).touch()
+                args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
+                        "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
+                        "--result", str(root / "status.json")]
+                with patch("sys.argv", args), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(cbom.main(), 0)
+                self.assertFalse((root / "cbom.json").exists())
+                self.assertEqual(json.loads((root / "status.json").read_text())["status"], "unsupported")
+
+    def test_colliding_output_and_result_never_overwrite_an_existing_bom(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work, "existing.json")
+            path.write_text("existing inventory")
+            args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(path),
+                    "--result", str(path)]
+            with patch("sys.argv", args), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    cbom.main()
+            self.assertEqual(path.read_text(), "existing inventory")
+
+    def test_invalid_inputs_and_existing_output_write_failure_not_a_new_bom(self):
+        for mode in ("owner", "repo", "commit", "source-file", "source-missing",
+                     "source-comma", "output-exists"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                source = root / "source"
+                if mode == "source-file":
+                    source.touch()
+                elif mode != "source-missing":
+                    if mode == "source-comma":
+                        source = root / "source,comma"
+                    source.mkdir()
+                    (source / "main.go").touch()
+                output, result = root / "cbom.json", root / "result.json"
+                if mode == "output-exists":
+                    output.write_text("existing inventory")
+                args = ["generate-cbom.py", "--source", str(source),
+                        "--owner", "invalid/owner" if mode == "owner" else "o",
+                        "--repo", "../r" if mode == "repo" else "r", "--tag", "v1",
+                        "--commit", "a" * (41 if mode == "commit" else 40),
+                        "--output", str(output), "--result", str(result)]
+                with patch("sys.argv", args), patch.object(cbom.subprocess, "check_output") as docker, \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(cbom.main(), 1)
+                docker.assert_not_called()
+                self.assertEqual(json.loads(result.read_text())["status"], "failed")
+                if mode == "output-exists":
+                    self.assertEqual(output.read_text(), "existing inventory")
+                else:
+                    self.assertFalse(output.exists())
+
+    def test_all_detected_engines_run_and_failure_prevents_publication(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("a.go", "b.java", "c.py", "d.js", "e.ts", "f.rs", "g.cs"):
+                (root / name).touch()
+            args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
+                    "--result", str(root / "status.json")]
+            called = []
+
+            def scanner(source, language, image_id, output):
+                called.append(language)
+                return document()
+            with patch("sys.argv", args), patch.object(cbom, "scan", side_effect=scanner), \
+                    patch.object(cbom, "validate"), \
+                    patch.object(cbom.subprocess, "check_output", return_value="sha256:test\n"):
+                self.assertEqual(cbom.main(), 0)
+            self.assertEqual(sorted(called), ["csharp", "go", "java", "javascript", "python", "rust"])
+            self.assertEqual(len(json.loads((root / "cbom.json").read_text())["components"]), 6)
+            (root / "cbom.json").unlink()
+            with patch("sys.argv", args), patch.object(cbom, "scan", side_effect=RuntimeError("java failed")), \
+                    patch.object(cbom.subprocess, "check_output", return_value="sha256:test\n"), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cbom.main(), 1)
+            self.assertFalse((root / "cbom.json").exists())
+            self.assertEqual(json.loads((root / "status.json").read_text())["status"], "failed")
+
+    def test_docker_has_no_credentials_builds_network_or_socket(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work)
+            (output / "cbom.json").write_text(json.dumps(document()))
+            (output / "reachables.json").write_text("[]")
+            (output / "usages.json").write_text('{"objectSlices":[],"userDefinedTypes":[]}')
+            for language in ("go", "java", "python", "javascript", "csharp"):
+                with patch.object(cbom.subprocess, "Popen") as process:
+                    process.return_value.wait.return_value = 0
+                    cbom.scan(Path("/source"), language, "sha256:fixed", output)
+                command = process.call_args.args[0]
+                self.assertIn("--network=none", command)
+                self.assertIn("--read-only", command)
+                self.assertIn("--cap-drop=ALL", command)
+                self.assertIn("type=bind,src=/source,dst=/src,readonly", command)
+                self.assertEqual(command[command.index("--entrypoint") + 2], "sha256:fixed")
+                self.assertNotIn("docker.sock", " ".join(command))
+                self.assertNotIn("TOKEN", " ".join(command))
+                self.assertNotIn("AWS", " ".join(command))
+                if language == "java":
+                    self.assertIn("CBOMKIT_JAVA_REQUIRE_BUILD=false", command)
+                    self.assertIn("-Xmx4g", command)
+                if language == "javascript":
+                    self.assertIn("--no-install-deps", command)
+                    self.assertIn("--reachables-slices-file", command)
+                if language == "csharp":
+                    self.assertNotIn("--build", command)
+                    self.assertNotIn("--restore", command)
+
+    def test_rust_index_excludes_upstream_execution_and_retains_nested_sources(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            for name in ("src/main.rs", "src/bin/tool.rs", "nested/src/main.rs", "build.rs",
+                         ".cargo/config.toml", "Cargo.toml", "rust-toolchain.toml"):
+                path = source / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("upstream")
+            target = root / "target"
+            cbom.stage_rust(source, target)
+            manifest = (target / "Cargo.toml").read_text()
+            self.assertIn('path = "nested/src/main.rs"', manifest)
+            self.assertIn('path = "src/bin/tool.rs"', manifest)
+            self.assertIn("build = false", manifest)
+            self.assertNotIn("upstream", manifest)
+            self.assertFalse((target / ".cargo").exists())
+            self.assertFalse((target / "rust-toolchain.toml").exists())
+            self.assertTrue((target / "Cargo.lock").exists())
+
+    def test_dotnet_outputs_excluded_without_hiding_rust_or_go_bin_sources(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("bin/Main.cs", "obj/Generated.cs", "src/bin/tool.rs", "bin/main.go"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertEqual(cbom.inventory(root), ["go", "rust"])
+
+    def test_rust_conversion_retains_producer_names_locations_and_material_indicators(self):
+        report = {
+            "tool": {"version": "4.4.0"}, "options": {"backend": "stable"},
+            "stats": {"file_count": 1}, "diagnostics": [],
+            "crypto": {"components": [{
+                "id": "hash", "kind": "hash", "algorithm": "SHA-256", "provider": "sha2",
+                "position": {"filename": "nested/main.rs", "line": 4, "column": 5},
+            }], "materials": [{
+                "id": "key", "kind": "secret", "name": "key",
+                "position": {"filename": "nested/main.rs", "line": 5, "column": 1},
+            }]},
+        }
+        converted = cbom.rust_document(report)
+        self.assertEqual(converted["components"][0]["name"], "SHA-256")
+        self.assertEqual(converted["components"][0]["evidence"]["occurrences"][0]["location"],
+                         "nested/main.rs")
+        self.assertEqual(converted["components"][1]["cryptoProperties"]["assetType"],
+                         "related-crypto-material")
+        negative = copy.deepcopy(report)
+        negative["crypto"] = None
+        negative["stats"].update(crypto_library_count=0, crypto_component_count=0,
+                                 crypto_material_count=0)
+        self.assertEqual(cbom.rust_document(negative)["components"], [])
+        for change in ("diagnostics", "backend", "version", "empty", "shape", "identity"):
+            bad = copy.deepcopy(report)
+            if change == "diagnostics":
+                bad["diagnostics"] = [{"message": "private source literal"}]
+            elif change == "backend":
+                bad["options"]["backend"] = "compiler"
+            elif change == "version":
+                bad["tool"]["version"] = "unknown"
+            elif change == "empty":
+                bad["stats"]["file_count"] = 0
+            elif change == "shape":
+                bad["crypto"]["components"] = {}
+            else:
+                bad["crypto"]["components"][0].pop("position")
+            with self.subTest(change=change), self.assertRaises((ValueError, RuntimeError)):
+                cbom.rust_document(bad)
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work)
+            (output / "rusi.json").write_text(json.dumps(report))
+            with patch.object(cbom.subprocess, "Popen") as process:
+                process.return_value.wait.return_value = 0
+                cbom.scan(Path("/source"), "rust", "sha256:fixed", output)
+            command = process.call_args.args[0]
+            self.assertIn("CARGO_NET_OFFLINE=true", command)
+            self.assertEqual(command[command.index("--backend") + 1], "stable")
+            self.assertNotIn("--deps", command)
+
+    def test_dosai_locations_and_findings_are_preserved_and_namespaced(self):
+        producer = document()
+        producer["components"][0]["properties"] = [
+            {"name": "dosai:location", "value": "nested/Example.cs:4:12"}]
+        producer["vulnerabilities"] = [{
+            "bom-ref": "finding", "id": "weak-crypto", "affects": [{"ref": "sha"}]}]
+        bom = cbom.merge([("csharp", cbom.dosai_evidence(producer))],
+                         "o", "r", "v1", "a" * 40, "", ["csharp"])
+        self.assertEqual(bom["components"][0]["evidence"]["occurrences"][0],
+                         {"location": "nested/Example.cs", "line": 4, "offset": 12})
+        self.assertEqual(bom["vulnerabilities"][0]["bom-ref"], "csharp:finding")
+        self.assertEqual(bom["vulnerabilities"][0]["affects"][0]["ref"], "csharp:sha")
+        producer["components"][0]["properties"][0]["value"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "invalid source location"):
+            cbom.dosai_evidence(producer)
+
+    def test_silent_cdxgen_analyzer_failure_is_not_zero_findings(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work)
+            (output / "cbom.json").write_text(json.dumps(document()))
+            with patch.object(cbom.subprocess, "Popen") as process:
+                process.return_value.wait.return_value = 0
+                with self.assertRaisesRegex(RuntimeError, "source analysis did not produce"):
+                    cbom.scan(Path("/source"), "javascript", "sha256:fixed", output)
+
+    def test_scanner_nonzero_missing_output_invalid_json_and_logged_failures(self):
+        for language in ("go", "java", "python", "javascript", "rust", "csharp"):
+            for mode in ("nonzero", "no-output", "invalid-json", "logged-failure"):
+                if mode == "logged-failure" and language != "javascript":
+                    continue
+                with self.subTest(language=language, mode=mode), tempfile.TemporaryDirectory() as work:
+                    output = Path(work)
+
+                    def process(command, stdout, stderr):
+                        if mode != "no-output":
+                            (output / ("rusi.json" if language == "rust" else "cbom.json")).write_text(
+                                "not JSON" if mode == "invalid-json" else json.dumps(document()))
+                        (output / "reachables.json").write_text("[]")
+                        (output / "usages.json").write_text("{}")
+                        if mode == "logged-failure":
+                            stdout.write(b"WARN: atom exited with status 1; private source literal\n")
+                        return Mock(wait=lambda timeout: 1 if mode == "nonzero" else 0)
+
+                    with patch.object(cbom.subprocess, "Popen", side_effect=process):
+                        with self.assertRaises((RuntimeError, ValueError)) as error:
+                            cbom.scan(Path("/source"), language, "sha256:fixed", output)
+                    self.assertNotIn("private source literal", str(error.exception))
+
+    def test_timeout_removes_only_the_named_container(self):
+        with tempfile.TemporaryDirectory() as work:
+            with patch.object(cbom.subprocess, "Popen") as process, \
+                    patch.object(cbom.subprocess, "run") as remove:
+                process.return_value.wait.side_effect = [subprocess.TimeoutExpired("docker", 600), 0]
+                with self.assertRaisesRegex(RuntimeError, "timed out"):
+                    cbom.scan(Path("/source"), "go", "sha256:test", Path(work))
+                command = process.call_args.args[0]
+                self.assertEqual(remove.call_args.args[0], ["docker", "rm", "-f", command[4]])
+
+
+class SummaryTests(unittest.TestCase):
+    def test_successful_workers_with_wrong_total_or_failed_job_are_not_success(self):
+        for planned, job_result in ((2, "success"), (1, "failure"), (1, "cancelled")):
+            with self.subTest(planned=planned, job_result=job_result), tempfile.TemporaryDirectory() as work, \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                root = Path(work)
+                result = {"uploaded": 1, "failed": [], "unsupported": [],
+                          "partial": [], "zero_findings": [], "items": [{}]}
+                (root / "worker-0.json").write_text(json.dumps(result))
+                self.assertEqual(summary.summarize(root, 1, planned, job_result), 1)
+
+    def test_missing_results_fail(self):
+        with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(summary.summarize(Path(work), 2, 4, "failure"), 1)
+
+    def test_partial_and_unsupported_are_not_scanner_failures(self):
+        with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(work)
+            result = {"uploaded": 1, "failed": [], "unsupported": ["o/r@v1"],
+                      "partial": ["o/p@v1"], "zero_findings": [], "items": [{}, {}]}
+            (root / "worker-0.json").write_text(json.dumps(result))
+            self.assertEqual(summary.summarize(root, 1, 2, "success"), 0)
+            result["failed"] = ["o/p@v1"]
+            (root / "worker-0.json").write_text(json.dumps(result))
+            self.assertEqual(summary.summarize(root, 1, 2, "success"), 1)
+
+
+class ValidationTests(unittest.TestCase):
+    def test_schema_errors_do_not_echo_document_contents(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("bom-1.6.schema.json", "spdx.schema.json", "jsf-0.82.schema.json"):
+                schema = {"$schema": "http://json-schema.org/draft-07/schema#",
+                          "$id": "http://cyclonedx.org/schema/" + name, "type": "object",
+                          "properties": {"bomFormat": {"const": "CycloneDX"}}}
+                (root / name).write_text(json.dumps(schema))
+            with self.assertRaisesRegex(ValueError, "CycloneDX validation failed") as error:
+                cbom.validate({"bomFormat": "private source literal"}, root)
+            self.assertNotIn("private source literal", str(error.exception))
+
+    def test_graph_and_private_material_rejected_after_schema_validation(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("bom-1.6.schema.json", "spdx.schema.json", "jsf-0.82.schema.json"):
+                schema = {"$schema": "http://json-schema.org/draft-07/schema#",
+                          "$id": "http://cyclonedx.org/schema/" + name, "type": "object"}
+                (root / name).write_text(json.dumps(schema))
+            cbom.validate(document(), root)
+            bad = document()
+            bad["components"].append(copy.deepcopy(bad["components"][0]))
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                cbom.validate(bad, root)
+            bad = document()
+            bad["dependencies"][0]["dependsOn"] = ["missing"]
+            with self.assertRaisesRegex(ValueError, "dangling dependency"):
+                cbom.validate(bad, root)
+            bad = document()
+            bad["vulnerabilities"] = [{"id": "weak-crypto", "affects": [{"ref": "missing"}]}]
+            with self.assertRaisesRegex(ValueError, "dangling vulnerability"):
+                cbom.validate(bad, root)
+            bad = document()
+            bad["components"][0]["cryptoProperties"]["certificateProperties"] = {"signatureAlgorithmRef": "missing"}
+            with self.assertRaisesRegex(ValueError, "dangling cryptographic"):
+                cbom.validate(bad, root)
+            bad = document()
+            bad["components"][0]["description"] = "-----BEGIN RSA PRIVATE KEY-----"
+            with self.assertRaisesRegex(ValueError, "private key"):
+                cbom.validate(bad, root)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_cbom_defaults_and_parallel_job_wiring(self):
+        workflow = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(UTIL.parent / ".github/workflows/generate-sbom.yml")], text=True))
+        self.assertEqual(workflow["on"]["workflow_dispatch"]["inputs"]["bom_kinds"]["default"], "both")
+        jobs = workflow["jobs"]
+        self.assertEqual(
+            jobs["plan"]["steps"][1]["env"]["BOM_KINDS"],
+            "${{ github.event.inputs.bom_kinds || (vars.CBOM_ENABLED == 'false' && 'sbom' || 'both') }}")
+        self.assertEqual(jobs["generate-cbom"]["needs"], "plan")
+        self.assertEqual(jobs["generate"]["needs"], "plan")
+        self.assertEqual(set(jobs), {"plan", "generate", "generate-cbom"})
+        self.assertEqual(jobs["generate"]["with"]["repos"], "${{ needs.plan.outputs.repos }}")
+        for kind, job, prefix, parallel in (
+                ("sbom", "generate", "", 30), ("cbom", "generate-cbom", "cbom_", 4)):
+            with self.subTest(kind=kind):
+                filename = f"reusable-{kind}.yml"
+                self.assertEqual(jobs[job]["uses"], f"./.github/workflows/{filename}")
+                self.assertEqual(jobs[job]["if"], f"${{{{ needs.plan.outputs.{prefix}items != '0' }}}}")
+                for field in ("items", "workers", "worker_list"):
+                    self.assertEqual(jobs[job]["with"][field],
+                                     f"${{{{ needs.plan.outputs.{prefix}{field} }}}}")
+                child = json.loads(subprocess.check_output([
+                    "yq", "-o=json", ".", str(UTIL.parent / ".github/workflows" / filename)], text=True))
+                self.assertEqual(set(child["on"]), {"workflow_call"})
+                interface = child["on"]["workflow_call"]
+                self.assertEqual(set(interface["inputs"]), set(jobs[job]["with"]))
+                self.assertEqual(set(interface["secrets"]), set(jobs[job]["secrets"]))
+                for secret in interface["secrets"]:
+                    self.assertEqual(jobs[job]["secrets"][secret], f"${{{{ secrets.{secret} }}}}")
+                worker = child["jobs"]["generate"]
+                self.assertFalse(worker["strategy"]["fail-fast"])
+                self.assertEqual(worker["strategy"]["max-parallel"], parallel)
+                self.assertEqual(worker["strategy"]["matrix"]["worker"],
+                                 "${{ fromJson(inputs.worker_list) }}")
+                self.assertNotIn("needs", worker)
+                plan = next(step for step in worker["steps"]
+                            if step.get("uses") == "actions/download-artifact@v4")
+                self.assertEqual(plan["with"]["name"], "sbom-plan")
+                command = next(step["run"] for step in worker["steps"]
+                               if f"util/{kind}-worker.sh" in step.get("run", ""))
+                self.assertIn('"${{ inputs.workers }}"', command)
+                summary_job = child["jobs"]["summarize"]
+                self.assertEqual(summary_job["needs"], "generate")
+                self.assertEqual(summary_job["if"], "${{ always() }}")
+                self.assertIn("${{ needs.generate.result }}", summary_job["steps"][-1]["env"].values())
+        tests = json.loads(subprocess.check_output([
+            "yq", "-o=json", ".", str(UTIL.parent / ".github/workflows/test-cbom.yml")], text=True))
+        for event in ("pull_request", "push"):
+            for kind in ("sbom", "cbom"):
+                self.assertIn(f".github/workflows/reusable-{kind}.yml", tests["on"][event]["paths"])
+        self.assertIn("python3 util/tests/cbom-smoke.py",
+                      tests["jobs"]["scanner-smoke"]["steps"][-1]["run"])
+
+
+if __name__ == "__main__":
+    unittest.main()

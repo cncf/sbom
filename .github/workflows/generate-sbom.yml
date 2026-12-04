@@ -1,4 +1,4 @@
-name: Generate SBOM for CNCF Projects
+name: Generate SBOMs and CBOMs for CNCF Projects
 
 on:
   schedule:
@@ -11,10 +11,22 @@ on:
         required: false
         default: ''
       force_regenerate:
-        description: 'Force regenerate existing SBOMs'
+        description: 'Force regenerate the selected BOM types only'
         required: false
         default: false
         type: boolean
+      bom_kinds:
+        description: 'Outputs to generate (CBOM tools are experimental; see license review)'
+        default: 'both'
+        type: choice
+        options:
+          - sbom
+          - cbom
+          - both
+      exact_tags:
+        description: 'Optional comma-separated stable tags (max 10; requires one project_filter)'
+        default: ''
+        type: string
       releases_mode:
         description: 'Which releases to process'
         required: false
@@ -64,6 +76,9 @@ jobs:
       repos: ${{ steps.plan.outputs.repos }}
       workers: ${{ steps.plan.outputs.workers }}
       worker_list: ${{ steps.plan.outputs.worker_list }}
+      cbom_items: ${{ steps.plan.outputs.cbom_items }}
+      cbom_workers: ${{ steps.plan.outputs.cbom_workers }}
+      cbom_worker_list: ${{ steps.plan.outputs.cbom_worker_list }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -77,6 +92,8 @@ jobs:
           RELEASES_MODE: ${{ github.event.inputs.releases_mode || 'recent' }}
           MAX_RELEASES: ${{ github.event.inputs.max_releases || '3' }}
           FORCE_REGENERATE: ${{ github.event.inputs.force_regenerate || 'false' }}
+          BOM_KINDS: ${{ github.event.inputs.bom_kinds || (vars.CBOM_ENABLED == 'false' && 'sbom' || 'both') }}
+          EXACT_TAGS: ${{ github.event.inputs.exact_tags }}
           AWS_ACCESS_KEY_ID: ${{ secrets.OCI_S3_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.OCI_S3_SECRET_KEY }}
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
@@ -86,7 +103,7 @@ jobs:
           PROJECT_BUCKET: ${{ vars.OCI_PROJECT_BUCKET }}
           SUBPROJECT_BUCKET: ${{ vars.OCI_SUBPROJECT_BUCKET }}
         run: |
-          bash util/sbom-plan.sh plan.jsonl | tee -a "$GITHUB_OUTPUT"
+          bash util/sbom-plan.sh plan.jsonl cbom-plan.jsonl | tee -a "$GITHUB_OUTPUT"
           ITEMS=$(wc -l < plan.jsonl)
           # ~15 items per worker, capped well below the 256 matrix limit.
           WORKERS=$(( (ITEMS + 14) / 15 )); [ "$WORKERS" -gt 200 ] && WORKERS=200; [ "$WORKERS" -lt 1 ] && WORKERS=1
@@ -94,120 +111,44 @@ jobs:
           echo "worker_list=$(seq -s, 0 $((WORKERS - 1)) | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
           echo "Planned $ITEMS SBOMs for $WORKERS workers"
           head -n 100 plan.jsonl | jq -r '"\(.owner)/\(.repo)@\(.tag) -> s3://\(.bucket)/\(.key_prefix)"'
+          CBOM_ITEMS=$(wc -l < cbom-plan.jsonl)
+          # Source analysis is heavier: five releases per worker, four workers at once.
+          CBOM_WORKERS=$(( (CBOM_ITEMS + 4) / 5 ))
+          [ "$CBOM_WORKERS" -gt 200 ] && CBOM_WORKERS=200
+          [ "$CBOM_WORKERS" -lt 1 ] && CBOM_WORKERS=1
+          echo "cbom_workers=$CBOM_WORKERS" >> "$GITHUB_OUTPUT"
+          echo "cbom_worker_list=$(seq -s, 0 $((CBOM_WORKERS - 1)) | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
 
       - name: Upload plan
         uses: actions/upload-artifact@v4
         with:
           name: sbom-plan
-          path: plan.jsonl
+          path: |
+            plan.jsonl
+            cbom-plan.jsonl
           retention-days: 7
 
   generate:
     needs: plan
     if: ${{ needs.plan.outputs.items != '0' }}
-    runs-on: cncf-c-ubuntu-2-8-x86
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      max-parallel: 30
-      matrix:
-        worker: ${{ fromJson(needs.plan.outputs.worker_list) }}
-    env:
-      WAYBILL_VERSION: v0.10.0
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+    uses: ./.github/workflows/reusable-sbom.yml
+    with:
+      items: ${{ needs.plan.outputs.items }}
+      repos: ${{ needs.plan.outputs.repos }}
+      workers: ${{ needs.plan.outputs.workers }}
+      worker_list: ${{ needs.plan.outputs.worker_list }}
+    secrets:
+      OCI_S3_ACCESS_KEY: ${{ secrets.OCI_S3_ACCESS_KEY }}
+      OCI_S3_SECRET_KEY: ${{ secrets.OCI_S3_SECRET_KEY }}
 
-      - name: Download plan
-        uses: actions/download-artifact@v4
-        with:
-          name: sbom-plan
-
-      - name: Install Waybill
-        run: |
-          curl -sL "https://github.com/kusari-oss/waybill/releases/download/${WAYBILL_VERSION}/waybill-${WAYBILL_VERSION}-x86_64-unknown-linux-gnu.tar.gz" -o /tmp/waybill.tar.gz
-          tar xzf /tmp/waybill.tar.gz -C /tmp
-          sudo install -m 755 /tmp/waybill-${WAYBILL_VERSION}-x86_64-unknown-linux-gnu/waybill /usr/local/bin/waybill
-          waybill --version
-
-      - name: Install GitHub CLI
-        run: |
-          if ! command -v gh &>/dev/null; then
-            curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
-            echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-            sudo apt-get update -q && sudo apt-get install -y -q gh
-          fi
-          gh --version
-
-      - name: Install AWS CLI
-        run: |
-          if ! command -v aws &>/dev/null; then
-            curl -sSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
-            unzip -q /tmp/awscliv2.zip -d /tmp
-            sudo /tmp/aws/install
-          fi
-          aws --version
-
-      - name: Generate and upload SBOMs
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.OCI_S3_ACCESS_KEY }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.OCI_S3_SECRET_KEY }}
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          S3_ENDPOINT: ${{ vars.OCI_S3_ENDPOINT }}
-          S3_REGION: ${{ vars.OCI_S3_REGION }}
-          SBOM_RESULT_FILE: results/worker-${{ matrix.worker }}.json
-        run: bash util/sbom-worker.sh plan.jsonl "${{ matrix.worker }}" "${{ needs.plan.outputs.workers }}"
-
-      - name: Upload worker result
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: sbom-result-${{ matrix.worker }}
-          path: results/
-          retention-days: 7
-
-  summarize-sbom-run:
-    needs: [plan, generate]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download worker results
-        uses: actions/download-artifact@v4
-        with:
-          pattern: sbom-result-*
-          path: results
-          merge-multiple: true
-        continue-on-error: true
-
-      - name: Build SBOM run summary
-        env:
-          REPOS: ${{ needs.plan.outputs.repos }}
-          ITEMS: ${{ needs.plan.outputs.items }}
-          WORKERS: ${{ needs.plan.outputs.workers }}
-          GENERATE_RESULT: ${{ needs.generate.result }}
-        run: |
-          shopt -s nullglob
-          RESULTS=(results/*.json)
-          UPLOADED=$(jq -s '[.[].uploaded] | add // 0' "${RESULTS[@]}" /dev/null)
-          FAILED=$(jq -rs '[.[].failed[]] | unique | .[]' "${RESULTS[@]}" /dev/null)
-          # A worker that died before writing its result shows up here.
-          MISSING=$(( ${WORKERS:-0} - ${#RESULTS[@]} ))
-          {
-            echo "### SBOM generation report"
-            echo ""
-            echo "| Metric | Value |"
-            echo "|--------|-------|"
-            echo "| Repositories checked | ${REPOS:-0} |"
-            echo "| SBOMs planned | ${ITEMS:-0} |"
-            echo "| Workers | ${WORKERS:-0} (${GENERATE_RESULT}) |"
-            echo "| SBOMs uploaded | ${UPLOADED} |"
-            echo "| Failed items | $(grep -c . <<<"$FAILED" || true) |"
-            [ "${GENERATE_RESULT}" != skipped ] && [ "$MISSING" -gt 0 ] && echo "| Workers without result | ${MISSING} |"
-            if [ -n "$FAILED" ]; then
-              echo ""
-              echo "#### Failed"
-              sed 's/^/- /' <<<"$FAILED"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+  generate-cbom:
+    needs: plan
+    if: ${{ needs.plan.outputs.cbom_items != '0' }}
+    uses: ./.github/workflows/reusable-cbom.yml
+    with:
+      items: ${{ needs.plan.outputs.cbom_items }}
+      workers: ${{ needs.plan.outputs.cbom_workers }}
+      worker_list: ${{ needs.plan.outputs.cbom_worker_list }}
+    secrets:
+      OCI_S3_ACCESS_KEY: ${{ secrets.OCI_S3_ACCESS_KEY }}
+      OCI_S3_SECRET_KEY: ${{ secrets.OCI_S3_SECRET_KEY }}

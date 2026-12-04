@@ -1,0 +1,88 @@
+name: Generate CBOMs
+
+on:
+  workflow_call:
+    inputs:
+      items:
+        type: string
+        required: true
+      workers:
+        type: string
+        required: true
+      worker_list:
+        type: string
+        required: true
+    secrets:
+      OCI_S3_ACCESS_KEY:
+        required: true
+      OCI_S3_SECRET_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: cncf-c-ubuntu-2-8-x86
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        worker: ${{ fromJson(inputs.worker_list) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: sbom-plan
+      - name: Install source scanners and validator
+        run: |
+          python3 -m venv .local/cbom/venv
+          .local/cbom/venv/bin/pip install --quiet -r util/cbom/requirements.txt
+          echo "$PWD/.local/cbom/venv/bin" >> "$GITHUB_PATH"
+          bash util/cbom/setup.sh
+          if ! command -v aws >/dev/null; then
+            curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/cbom-aws.zip
+            unzip -q /tmp/cbom-aws.zip -d /tmp/cbom-aws
+            sudo /tmp/cbom-aws/aws/install
+          fi
+      - name: Generate and upload CBOMs
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.OCI_S3_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OCI_S3_SECRET_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          S3_ENDPOINT: ${{ vars.OCI_S3_ENDPOINT }}
+          S3_REGION: ${{ vars.OCI_S3_REGION }}
+          CBOM_RESULT_FILE: cbom-results/worker-${{ matrix.worker }}.json
+        run: bash util/cbom-worker.sh cbom-plan.jsonl "${{ matrix.worker }}" "${{ inputs.workers }}"
+      - name: Upload CBOM worker result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbom-result-${{ matrix.worker }}
+          path: cbom-results/
+          retention-days: 7
+
+  summarize:
+    needs: generate
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cbom-result-*
+          path: cbom-results
+          merge-multiple: true
+      - name: Report CBOM outcomes
+        if: ${{ always() }}
+        env:
+          CBOM_WORKERS: ${{ inputs.workers }}
+          CBOM_ITEMS: ${{ inputs.items }}
+          CBOM_JOB_RESULT: ${{ needs.generate.result }}
+        run: python3 util/cbom/summary.py cbom-results >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,8 @@
+[package]
+name = "cbom-fixture"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+sha2 = "0.10"
+aes-gcm = "0.10"

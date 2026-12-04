@@ -270,6 +270,42 @@ generate_ci_sbom() {
   jq -n --arg source "$root_spdx" --arg target "SPDXRef-Package-Waybill" \
     '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
 
+  local cbomkit_image cdxgen_url
+  cbomkit_image="$(sed -n 's/^FROM \(ghcr.io\/cbomkit\/cbomkit-action@[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  cdxgen_url="$(sed -n 's/.*\(https:\/\/github.com\/cdxgen\/cdxgen\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  package_json "SPDXRef-Package-CBOMkit" "CBOMkit-action" "${cbomkit_image##*@}" \
+    "https://${cbomkit_image}" "Organization: PQCA" "https://github.com/cbomkit/cbomkit-action" \
+    "APPLICATION" >> "$packages_file"
+  package_json "SPDXRef-Package-cdxgen" "cdxgen" "$(cut -d/ -f8 <<<"$cdxgen_url")" \
+    "$cdxgen_url" "Organization: cdxgen" "https://github.com/cdxgen/cdxgen" \
+    "APPLICATION" >> "$packages_file"
+  for spdx_ref in SPDXRef-Package-CBOMkit SPDXRef-Package-cdxgen; do
+    jq -n --arg source "$root_spdx" --arg target "$spdx_ref" \
+      '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
+  done
+  while IFS= read -r url; do
+    local tool version homepage
+    if [[ "$url" == https://static.rust-lang.org/* ]]; then
+      tool="$(basename "$url" | cut -d- -f1)"
+      version="$(basename "$url" | cut -d- -f2)"
+      homepage="https://www.rust-lang.org"
+    elif [[ "$url" == *rusi-linux-amd64 ]]; then
+      tool="rusi"
+      version="$(cut -d/ -f8 <<<"$url")"
+      homepage="https://github.com/cdxgen/cdxgen-plugins-bin/tree/${version}/thirdparty/rusi"
+    else
+      tool="dosai"
+      version="$(cut -d/ -f8 <<<"$url")"
+      homepage="https://github.com/owasp-dep-scan/dosai"
+    fi
+    spdx_ref="SPDXRef-Package-$(spdx_id "$tool")"
+    package_json "$spdx_ref" "$tool" "$version" "$url" "NOASSERTION" "$homepage" \
+      "APPLICATION" >> "$packages_file"
+    jq -n --arg source "$root_spdx" --arg target "$spdx_ref" \
+      '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
+  done < <(sed -n '/^ADD /s/.*\(https:\/\/[^ ]*\) .*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile" |
+    grep -E 'static\.rust-lang\.org|rusi-linux-amd64|Dosai-linux-amd64-full')
+
   package_json \
     "SPDXRef-Package-AWSCLI" \
     "AWS CLI" \

@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+FROM ghcr.io/cbomkit/cbomkit-action@sha256:47c2505267dc5f055152616ffa0d0076b7d0824fe9e0de670b572d1ebad2fc4b AS cbomkit
+FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1 AS rust-tools
+ADD --checksum=sha256:4e7fc3cbe98e23c88a3c6ce37f834e3ffbc91536789782c4c4a9670df6b16a49 https://static.rust-lang.org/dist/cargo-1.100.0-x86_64-unknown-linux-gnu.tar.gz /tmp/cargo.tar.gz
+ADD --checksum=sha256:67b0e85ff4b3eee83c48b8ae1da10dd0bcd60b43d02cd0e7df78c59d19f6b960 https://static.rust-lang.org/dist/rustc-1.100.0-x86_64-unknown-linux-gnu.tar.gz /tmp/rustc.tar.gz
+USER root
+RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 && mkdir /rust-tools \
+    && tar -xzf /tmp/cargo.tar.gz -C /rust-tools --strip-components=2 cargo-1.100.0-x86_64-unknown-linux-gnu/cargo/bin/cargo \
+    && tar -xzf /tmp/rustc.tar.gz -C /rust-tools --strip-components=2 rustc-1.100.0-x86_64-unknown-linux-gnu/rustc/bin rustc-1.100.0-x86_64-unknown-linux-gnu/rustc/lib
+FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1
+USER root
+RUN microdnf install -y libatomic-11.5.0-17.el9_9.x86_64 && microdnf clean all
+COPY --from=cbomkit /cbomkit-action /cbomkit-action
+COPY --from=rust-tools /rust-tools /opt/rust
+ENV CBOMKIT_JAVA_JAR_DIR=/cbomkit-action/java/scan
+ENV PATH="/opt/rust/bin:${PATH}" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+ADD --checksum=sha256:5e4960e692569f487331709aa112c9ef04428be97de267188e0f5fcf5fe5d47c --chmod=755 https://github.com/cdxgen/cdxgen/releases/download/v13.9.0/cdxgen-linux-amd64 /usr/local/bin/cdxgen
+ADD --checksum=sha256:9da786f111406b44c98998cbd09df6af42480d9345d2b202ea10c06c803a0590 --chmod=755 https://github.com/cdxgen/cdxgen-plugins-bin/releases/download/v4.4.0/rusi-linux-amd64 /usr/local/bin/rusi
+ADD --checksum=sha256:75934ea2837df0715c47f04333ae736092da9f7d2cf76ed284f45bbb92d5777b --chmod=755 https://github.com/owasp-dep-scan/dosai/releases/download/v5.0.0/Dosai-linux-amd64-full /usr/local/bin/dosai

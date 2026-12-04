@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""Generate a source-only CycloneDX CBOM with explicit language coverage."""
+
+import argparse
+import copy
+import datetime
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+
+
+ROOT = Path(__file__).resolve().parent
+IMAGE = "cncf-cbom:local"
+ENGINES = {
+    "go": ("CBOMkit", "2.3.0"),
+    "java": ("CBOMkit", "2.3.0"),
+    "python": ("CBOMkit", "2.3.0"),
+    "javascript": ("cdxgen", "13.9.0"),
+    "typescript": ("cdxgen", "13.9.0"),
+    "rust": ("Rusi", "4.4.0"),
+    "csharp": ("Dosai", "5.0.0"),
+}
+EXTENSIONS = {
+    ".go": "go", ".java": "java", ".py": "python",
+    ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript", ".cjs": "javascript",
+    ".ts": "typescript", ".tsx": "typescript", ".mts": "typescript", ".cts": "typescript",
+    ".rs": "rust", ".c": "c", ".h": "c/c++", ".cc": "c++", ".cpp": "c++",
+    ".cxx": "c++", ".hpp": "c++", ".hh": "c++", ".hxx": "c++", ".C": "c++",
+    ".cs": "csharp", ".rb": "ruby", ".php": "php",
+    ".kt": "kotlin", ".kts": "kotlin", ".scala": "scala", ".swift": "swift",
+    ".sh": "shell", ".bash": "shell", ".pl": "perl", ".ex": "elixir",
+    ".exs": "elixir", ".erl": "erlang", ".hs": "haskell", ".lua": "lua",
+    ".r": "r", ".R": "r", ".vue": "vue", ".svelte": "svelte",
+    ".ps1": "powershell", ".psm1": "powershell", ".cu": "cuda", ".cuh": "cuda",
+    ".s": "assembly", ".S": "assembly", ".asm": "assembly",
+    ".m": "objective-c/matlab", ".mm": "objective-c++", ".groovy": "groovy",
+    ".pyx": "cython", ".pxd": "cython", ".pxi": "cython", ".ipynb": "jupyter",
+    ".dart": "dart", ".jl": "julia", ".zig": "zig", ".fs": "fsharp", ".fsx": "fsharp",
+    ".vb": "visual-basic", ".coffee": "coffeescript", ".clj": "clojure",
+    ".cljs": "clojure", ".cljc": "clojure", ".nu": "nushell", ".tcl": "tcl",
+    ".f": "fortran", ".f90": "fortran", ".F": "fortran", ".F90": "fortran",
+    ".el": "emacs-lisp", ".elm": "elm", ".lean": "lean", ".qml": "qml",
+}
+EXCLUDED = {".git", "node_modules", "vendor", ".venv", "venv", "__pycache__",
+            "target", "dist", "build", "test", "tests", "testdata"}
+MANIFESTS = {"go.mod", "go.sum", "go.work", "go.work.sum", "pom.xml", "package.json",
+             "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml",
+             "pyproject.toml", "requirements.txt", "setup.cfg"}
+LIMITATIONS = (
+    "Static source evidence only; not runtime use, transitive dependency completeness or PQ readiness. "
+    "No builds or dependency installation; Java symbol resolution may be incomplete. "
+    "Build variants are not modelled. Test/vendor/build directories, setup.py and symlinks excluded. "
+    "CBOMkit uses a source-only index rather than upstream build descriptors. "
+    "Rust uses a dependency-free source index, stable syntax backend and host cfg; "
+    "macros, feature variants and dependency type resolution may be missed. "
+    "C# is source-only; Dosai may report algorithm families rather than exact variants. "
+    "Unrecognised source extensions and unsupported crypto APIs may be missed."
+)
+
+
+def source_files(source):
+    for directory, dirs, files in os.walk(source, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED
+                         and not Path(directory, d).is_symlink())
+        for name in sorted(files):
+            path = Path(directory, name)
+            if not path.is_file() or path.is_symlink():
+                continue
+            if name == "setup.py":
+                continue
+            if path.suffix == ".cs" and {"bin", "obj"} & set(path.relative_to(source).parts[:-1]):
+                continue
+            if name.endswith(("_test.go", ".test.js", ".test.ts", ".spec.js", ".spec.ts")):
+                continue
+            if path.suffix in EXTENSIONS or name in MANIFESTS:
+                yield path
+
+
+def inventory(source):
+    return sorted({EXTENSIONS[path.suffix] for path in source_files(source)
+                   if path.suffix in EXTENSIONS})
+
+
+def stage_source(source, destination):
+    # Do not let scanner auto-configs or symlinks broaden the declared scan surface.
+    for path in source_files(source):
+        target = destination / path.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+
+
+def stage_cbomkit(source, destination):
+    destination.mkdir()
+    for path in source_files(source):
+        if path.suffix not in (".go", ".java", ".py"):
+            continue
+        target = destination / path.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+    # One index avoids CBOMkit's module-relative filename collisions and skipped loose sources.
+    (destination / "go.mod").write_text("module cbom.scan\n\ngo 1.24.0\n")
+    (destination / "pom.xml").write_text(
+        "<project><modelVersion>4.0.0</modelVersion><groupId>cbom</groupId>"
+        "<artifactId>source</artifactId><version>1</version></project>\n")
+    (destination / "pyproject.toml").touch()
+    (destination / "src").mkdir(exist_ok=True)
+
+
+def stage_rust(source, destination):
+    destination.mkdir()
+    files = [path for path in source_files(source) if path.suffix == ".rs"]
+    manifest = ('[package]\nname = "cbom-source"\nversion = "0.0.0"\nedition = "2021"\n'
+                'autobins = false\nautolib = false\nbuild = false\n')
+    for index, path in enumerate(files):
+        relative = path.relative_to(source)
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        manifest += f'\n[[bin]]\nname = "source-{index}"\npath = {json.dumps(relative.as_posix())}\n'
+    # Cargo sees only this index: no upstream dependencies, configs, build scripts or toolchain.
+    (destination / "Cargo.toml").write_text(manifest)
+    (destination / "Cargo.lock").write_text(
+        '# This file is automatically @generated by Cargo.\n'
+        '# It is not intended for manual editing.\n'
+        'version = 4\n\n[[package]]\nname = "cbom-source"\nversion = "0.0.0"\n')
+
+
+def rust_document(report):
+    """Translate producer evidence, without introducing local crypto detection rules."""
+    if (not isinstance(report.get("tool"), dict) or report["tool"].get("version") != "4.4.0"
+            or not isinstance(report.get("options"), dict) or report["options"].get("backend") != "stable"
+            or not isinstance(report.get("stats"), dict) or not report["stats"].get("file_count")):
+        raise ValueError("rust: invalid or empty source analysis report")
+    if report.get("diagnostics"):
+        raise RuntimeError("rust: analyzer reported incomplete source analysis; raw diagnostics withheld")
+    crypto = report.get("crypto")
+    if crypto is None and all(report["stats"].get(key) == 0 for key in (
+            "crypto_library_count", "crypto_component_count", "crypto_material_count")):
+        crypto = {"components": [], "materials": []}
+    if (not isinstance(crypto, dict) or not isinstance(crypto.get("components"), list)
+            or not isinstance(crypto.get("materials"), list)):
+        raise ValueError("rust: invalid crypto evidence")
+    components = []
+    for section, asset_type in (("components", "algorithm"), ("materials", "related-crypto-material")):
+        for item in crypto[section]:
+            if not isinstance(item, dict):
+                raise ValueError("rust: invalid crypto asset")
+            position = item.get("position")
+            if (not isinstance(item.get("id"), str) or not item["id"]
+                    or not isinstance(item.get("kind"), str)
+                    or not isinstance(position, dict)
+                    or not isinstance(position.get("filename"), str)
+                    or not isinstance(position.get("line"), int)
+                    or not isinstance(position.get("column"), int)):
+                raise ValueError("rust: invalid crypto asset identity or source position")
+            properties = {"assetType": asset_type}
+            if asset_type == "related-crypto-material":
+                properties["relatedCryptoMaterialProperties"] = {"type": "unknown"}
+            component = {
+                "type": "cryptographic-asset", "bom-ref": item["id"],
+                "name": item.get("algorithm") or item.get("name") or item["kind"],
+                "cryptoProperties": properties,
+                "evidence": {"occurrences": [{
+                    "location": position["filename"], "line": position["line"],
+                    "offset": position["column"],
+                }]},
+                "properties": [{"name": "rusi:crypto:" + key, "value": str(item[key])}
+                               for key in ("kind", "provider", "operation", "symbol", "function")
+                               if key in item],
+            }
+            components.append(component)
+    return {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+            "components": components}
+
+
+def dosai_evidence(document):
+    if not isinstance(document.get("components"), list):
+        raise ValueError("csharp: invalid component collection")
+    for component in document["components"]:
+        if not isinstance(component, dict) or not isinstance(component.get("properties", []), list):
+            raise ValueError("csharp: invalid component properties")
+        for prop in component.get("properties", []):
+            if not isinstance(prop, dict) or not isinstance(prop.get("value"), str):
+                raise ValueError("csharp: invalid source property")
+            if prop.get("name") == "dosai:location":
+                match = re.fullmatch(r"(.+):([0-9]+):([0-9]+)", prop["value"])
+                if not match:
+                    raise ValueError("csharp: invalid source location")
+                component["evidence"] = {"occurrences": [{
+                    "location": match[1], "line": int(match[2]), "offset": int(match[3]),
+                }]}
+    return document
+
+
+def write_json(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2) + "\n")
+    temporary.replace(path)
+
+
+def validate(bom, schema_dir):
+    from jsonschema import Draft7Validator
+    from jsonschema.exceptions import ValidationError
+    from referencing import Registry, Resource
+
+    registry = Registry()
+    for name in ("bom-1.6.schema.json", "spdx.schema.json", "jsf-0.82.schema.json"):
+        schema = json.loads((schema_dir / name).read_text())
+        resource = Resource.from_contents(schema)
+        registry = registry.with_resource(schema["$id"], resource)
+        registry = registry.with_resource("http://cyclonedx.org/schema/" + name, resource)
+    schema = json.loads((schema_dir / "bom-1.6.schema.json").read_text())
+    try:
+        Draft7Validator(schema, registry=registry).validate(bom)
+    except ValidationError as error:
+        raise ValueError(f"CycloneDX validation failed at {list(error.absolute_path)}") from None
+    refs = []
+
+    def collect(value):
+        if isinstance(value, dict):
+            if "bom-ref" in value:
+                refs.append(value["bom-ref"])
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+    collect(bom)
+    if len(refs) != len(set(refs)):
+        raise ValueError("duplicate bom-ref")
+    defined = set(refs)
+    for dependency in bom.get("dependencies", []):
+        for ref in [dependency["ref"], *dependency.get("dependsOn", []),
+                    *dependency.get("provides", [])]:
+            if ref not in defined:
+                raise ValueError("dangling dependency reference")
+    for vulnerability in bom.get("vulnerabilities", []):
+        for affected in vulnerability.get("affects", []):
+            if affected["ref"] not in defined:
+                raise ValueError("dangling vulnerability reference")
+    def check_crypto_refs(value):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if key in ("algorithmRef", "signatureAlgorithmRef", "subjectPublicKeyRef") and child not in defined:
+                    raise ValueError("dangling cryptographic reference")
+                check_crypto_refs(child)
+        elif isinstance(value, list):
+            for child in value:
+                check_crypto_refs(child)
+    check_crypto_refs(bom)
+    if re.search(r"-----BEGIN (?:[A-Z ]*PRIVATE KEY|[A-Z ]*SECRET)", json.dumps(bom)):
+        raise ValueError("scanner output contains private key or secret material")
+
+
+def merge(documents, owner, repo, tag, commit, project, detected):
+    """Keep each producer's graph intact, namespacing refs across producers."""
+    root_ref = "repository"
+    components, dependencies, tools, vulnerabilities = [], {}, [], []
+    for language, document in documents:
+        if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
+            raise ValueError(f"{language}: expected CycloneDX 1.6")
+        document = copy.deepcopy(document)
+        mapping = {}
+
+        def find_refs(value):
+            if isinstance(value, dict):
+                if "bom-ref" in value:
+                    old = value["bom-ref"]
+                    if old in mapping:
+                        raise ValueError(f"{language}: duplicate producer bom-ref")
+                    mapping[old] = language + ":" + old
+                for child in value.values():
+                    find_refs(child)
+            elif isinstance(value, list):
+                for child in value:
+                    find_refs(child)
+        find_refs(document.get("components", []))
+        find_refs(document.get("vulnerabilities", []))
+        parent_ref = document.get("metadata", {}).get("component", {}).get("bom-ref")
+        if parent_ref:
+            mapping[parent_ref] = root_ref
+
+        def rewrite(value):
+            if isinstance(value, str):
+                return mapping.get(value, value[5:] if value.startswith("/src/") else value)
+            if isinstance(value, list):
+                return [rewrite(child) for child in value]
+            if isinstance(value, dict):
+                rewritten = {key: rewrite(child) for key, child in value.items()}
+                material = rewritten.get("relatedCryptoMaterialProperties")
+                if isinstance(material, dict):
+                    material.pop("value", None)
+                return rewritten
+            return value
+        document = rewrite(document)
+        for component in document.get("components", []):
+            components.append(component)
+        vulnerabilities.extend(document.get("vulnerabilities", []))
+        for dependency in document.get("dependencies", []):
+            entry = dependencies.setdefault(dependency["ref"], {"ref": dependency["ref"]})
+            for relation in ("dependsOn", "provides"):
+                if relation in dependency:
+                    entry[relation] = sorted(set(entry.get(relation, []) + dependency[relation]))
+        engine, version = ENGINES[language]
+        tool = {"type": "application", "name": engine, "version": version}
+        if tool not in tools:
+            tools.append(tool)
+    scanned = sorted({language for key, _ in documents
+                      for language in (["javascript", "typescript"] if key == "javascript"
+                                       else [key]) if language in detected})
+    unsupported = sorted(set(detected) - set(scanned))
+    properties = {
+        "cncf:cbom:coverage": "partial" if unsupported else "source-only",
+        "cncf:cbom:detectedLanguages": json.dumps(detected),
+        "cncf:cbom:scannedLanguages": json.dumps(scanned),
+        "cncf:cbom:unsupportedLanguages": json.dumps(unsupported),
+        "cncf:cbom:commit": commit,
+        "cncf:cbom:limitations": LIMITATIONS,
+        "cncf:cbom:scannerImage": IMAGE,
+    }
+    component = {
+        "type": "application", "bom-ref": root_ref, "name": f"{owner}/{repo}",
+        "version": tag,
+        "externalReferences": [
+            {"type": "vcs", "url": f"https://github.com/{owner}/{repo}/tree/{commit}"}],
+    }
+    metadata = {
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "component": component, "tools": {"components": tools},
+        "properties": [{"name": key, "value": value} for key, value in properties.items()],
+    }
+    if project:
+        metadata["supplier"] = {"name": project}
+    bom = {
+        "bomFormat": "CycloneDX", "specVersion": "1.6",
+        "serialNumber": "urn:uuid:" + str(uuid.uuid4()), "version": 1,
+        "metadata": metadata, "components": components,
+        "dependencies": list(dependencies.values()),
+    }
+    if vulnerabilities:
+        bom["vulnerabilities"] = vulnerabilities
+    return bom
+
+
+def scan(source, language, image_id, output):
+    command = [
+        "docker", "run", "--rm", "--name", "cbom-" + uuid.uuid4().hex,
+        "--network=none", "--read-only", "--cap-drop=ALL",
+        "--security-opt=no-new-privileges", "--pids-limit=256",
+        "--memory=6g", "--cpus=2", "--user", f"{os.getuid()}:{os.getgid()}",
+        "--tmpfs", "/tmp:rw,exec,nosuid,size=2g,mode=1777",
+        "--mount", f"type=bind,src={source},dst=/src,readonly",
+        "--mount", f"type=bind,src={output},dst=/out",
+        "--workdir", "/tmp", "-e", "HOME=/tmp", "-e", "GOTOOLCHAIN=local",
+        "-e", "CGO_ENABLED=0", "-e", "GOPROXY=off", "-e", "GOSUMDB=off",
+        "-e", "CARGO_HOME=/tmp/cargo", "-e", "CARGO_NET_OFFLINE=true",
+    ]
+    if language == "javascript":
+        command += [
+            "-e", "FETCH_LICENSE=false",
+            "-e", "CDXGEN_NO_PROGRESS=true", "--entrypoint", "/usr/local/bin/cdxgen",
+            image_id, "-t", "js", "-t", "ts", "--include-crypto", "--evidence", "--deep",
+            "--no-install-deps", "--fail-on-error", "--spec-version", "1.6",
+            "--reachables-slices-file", "/out/reachables.json",
+            "--usages-slices-file", "/out/usages.json",
+            "--no-include-formulation", "--exclude", "**/tests/**",
+            "--exclude", "**/test/**", "--exclude", "**/testdata/**",
+            "-o", "/out/cbom.json", "/src",
+        ]
+    elif language == "rust":
+        command += [
+            "--entrypoint", "/usr/local/bin/rusi", image_id, "cryptos", "--dir", "/src",
+            "--backend", "stable", "--callgraph", "none", "--dataflow", "none",
+            "--out", "/out/rusi.json",
+        ]
+    elif language == "csharp":
+        command += [
+            "--entrypoint", "/usr/local/bin/dosai", image_id, "crypto", "--path", "/src",
+            "--format", "cyclonedx", "--o", "/out/cbom.json",
+        ]
+    else:
+        command += [
+            "-e", "GITHUB_WORKSPACE=/src", "-e", "CBOMKIT_OUTPUT_DIR=/out",
+            "-e", f"CBOMKIT_LANGUAGES={language}",
+            "-e", "CBOMKIT_GENERATE_MODULE_CBOMS=false",
+            "-e", "CBOMKIT_JAVA_REQUIRE_BUILD=false",
+            "-e", "CBOMKIT_WRITE_EMPTY_CBOMS=true",
+            "-e", "CBOMKIT_EXCLUDE=(^|/)(test|tests|testdata|vendor|node_modules|build|dist|target)/|_test\\.go$",
+            "--entrypoint", "java", image_id, "-Duser.home=/tmp", "-Xmx4g",
+            "-jar", "/cbomkit-action/CBOMkit-action.jar",
+        ]
+    # Scanner logs can contain source literals; never publish them or stream them to CI.
+    with tempfile.TemporaryFile() as logs:
+        process = subprocess.Popen(command, stdout=logs, stderr=logs)
+        try:
+            status = process.wait(timeout=600)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["docker", "rm", "-f", command[4]], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            process.wait()
+            raise RuntimeError(f"{language}: scan timed out after 600 seconds") from None
+        if language == "javascript":
+            logs.seek(0)
+            for line in logs:
+                if re.match(rb"(WARN: atom exited with status|atom reported a failure|"
+                            rb"Unable to generate (reachables|usages) slice)", line):
+                    raise RuntimeError(f"{language}: source analyzer failed; raw logs withheld")
+    if status:
+        raise RuntimeError(f"{language}: scanner exited {status}; raw logs withheld")
+    path = output / ("rusi.json" if language == "rust" else "cbom.json")
+    if not path.is_file():
+        raise RuntimeError(f"{language}: scanner produced no CBOM")
+    if language == "javascript":
+        for name, kind in (("reachables.json", list), ("usages.json", dict)):
+            path_to_slice = output / name
+            if not path_to_slice.is_file() or not isinstance(json.loads(path_to_slice.read_text()), kind):
+                raise RuntimeError(f"{language}: source analysis did not produce {name}")
+    document = json.loads(path.read_text())
+    if not isinstance(document, dict):
+        raise ValueError(f"{language}: scanner output must be an object")
+    if language == "rust":
+        return rust_document(document)
+    if language == "csharp":
+        return dosai_evidence(document)
+    return document
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--owner", required=True)
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--tag", required=True)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--project", default="")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--result", type=Path, required=True)
+    args = parser.parse_args()
+    if args.output.resolve() == args.result.resolve():
+        parser.error("output and result must be different files")
+    result = {"status": "failed", "uploaded": 0}
+    try:
+        if not re.fullmatch(r"[a-zA-Z0-9-]+", args.owner) or not re.fullmatch(
+                r"[a-zA-Z0-9_.-]+", args.repo):
+            raise ValueError("invalid owner/repo")
+        if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", args.commit):
+            raise ValueError("expected full resolved commit SHA")
+        source = args.source.resolve(strict=True)
+        if not source.is_dir() or "," in str(source):
+            raise ValueError("invalid source directory")
+        if args.output.exists():
+            raise ValueError("output already exists; use a fresh destination")
+        detected = inventory(source)
+        result.update(detected_languages=detected,
+                      unsupported_languages=sorted(set(detected) - ENGINES.keys()))
+        selected = sorted(set(detected) & ENGINES.keys())
+        if "typescript" in selected:
+            selected.remove("typescript")
+            if "javascript" not in selected:
+                selected.append("javascript")
+        if not selected:
+            result["status"] = "unsupported"
+            print("::warning::No supported source languages; no CBOM generated", file=sys.stderr)
+            return 0
+        image_id = subprocess.check_output(
+            ["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"], text=True).strip()
+        documents = []
+        with tempfile.TemporaryDirectory(prefix="cbom-") as work:
+            staged = Path(work, "source")
+            staged.mkdir()
+            stage_source(source, staged)
+            cbomkit_source = Path(work, "cbomkit-source")
+            stage_cbomkit(staged, cbomkit_source)
+            rust_source = Path(work, "rust-source")
+            if "rust" in selected:
+                stage_rust(staged, rust_source)
+            for language in selected:
+                output = Path(work, language)
+                output.mkdir()
+                scan_source = (rust_source if language == "rust" else
+                               staged if language in ("javascript", "csharp") else cbomkit_source)
+                documents.append((language, scan(scan_source, language, image_id, output)))
+        bom = merge(documents, args.owner, args.repo, args.tag, args.commit,
+                    args.project, detected)
+        bom["metadata"]["properties"].append({"name": "cncf:cbom:scannerImageID", "value": image_id})
+        schema_dir = Path(os.environ.get("CBOM_SCHEMA_DIR", ROOT.parent / ".local/cbom/schema"))
+        validate(bom, schema_dir)
+        count = sum(c["type"] == "cryptographic-asset" for c in bom["components"])
+        result.update(status="partial" if result["unsupported_languages"] else "generated",
+                      crypto_assets=count, zero_findings=count == 0)
+        write_json(args.output, bom)
+        return 0
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        result["error"] = str(error)
+        print(f"::error::CBOM generation failed: {error}", file=sys.stderr)
+        return 1
+    finally:
+        write_json(args.result, result)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "cncf/sbom CI generation chain",
-  "documentNamespace": "https://github.com/cncf/sbom/tooling-ci/2b61071419c2029983cd12b9e706e77635f9e6f4",
+  "documentNamespace": "https://github.com/cncf/sbom/tooling-ci/bf1ec541370724eddb95c3a56d21f87f164760b8",
   "creationInfo": {
-    "created": "2026-10-29T13:11:10Z",
+    "created": "2026-12-05T09:17:33Z",
     "creators": [
       "Tool: util/generate-tooling-sbom.sh",
       "Tool: Waybill v0.10.0"
@@ -15,12 +15,38 @@
     {
       "SPDXID": "SPDXRef-Package-Tooling-CI",
       "name": "cncf/sbom-ci-generation-chain",
-      "versionInfo": "2b61071419c2029983cd12b9e706e77635f9e6f4",
+      "versionInfo": "bf1ec541370724eddb95c3a56d21f87f164760b8",
       "downloadLocation": "https://github.com/cncf/sbom.git",
       "filesAnalyzed": false,
       "supplier": "Organization: CNCF",
       "homepage": "https://github.com/cncf/sbom",
       "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef----GITHUB-WORKFLOWS-REUSABLE-CBOM-YML",
+      "name": "Local workflow ./.github/workflows/reusable-cbom.yml",
+      "versionInfo": "bf1ec541370724eddb95c3a56d21f87f164760b8",
+      "downloadLocation": "https://github.com/cncf/sbom.git",
+      "filesAnalyzed": false,
+      "supplier": "Organization: CNCF",
+      "homepage": "https://github.com/cncf/sbom/blob/bf1ec541370724eddb95c3a56d21f87f164760b8/.github/workflows/reusable-cbom.yml",
+      "primaryPackagePurpose": "SOURCE",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef----GITHUB-WORKFLOWS-REUSABLE-SBOM-YML",
+      "name": "Local workflow ./.github/workflows/reusable-sbom.yml",
+      "versionInfo": "bf1ec541370724eddb95c3a56d21f87f164760b8",
+      "downloadLocation": "https://github.com/cncf/sbom.git",
+      "filesAnalyzed": false,
+      "supplier": "Organization: CNCF",
+      "homepage": "https://github.com/cncf/sbom/blob/bf1ec541370724eddb95c3a56d21f87f164760b8/.github/workflows/reusable-sbom.yml",
+      "primaryPackagePurpose": "SOURCE",
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "copyrightText": "NOASSERTION"
@@ -80,11 +106,11 @@
     {
       "SPDXID": "SPDXRef-Package-ToolingWorkflow",
       "name": "Local workflow .github/workflows/generate-tooling-sbom.yml",
-      "versionInfo": "2b61071419c2029983cd12b9e706e77635f9e6f4",
+      "versionInfo": "bf1ec541370724eddb95c3a56d21f87f164760b8",
       "downloadLocation": "https://github.com/cncf/sbom.git",
       "filesAnalyzed": false,
       "supplier": "Organization: CNCF",
-      "homepage": "https://github.com/cncf/sbom/blob/2b61071419c2029983cd12b9e706e77635f9e6f4/.github/workflows/generate-tooling-sbom.yml",
+      "homepage": "https://github.com/cncf/sbom/blob/bf1ec541370724eddb95c3a56d21f87f164760b8/.github/workflows/generate-tooling-sbom.yml",
       "primaryPackagePurpose": "SOURCE",
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
@@ -93,11 +119,11 @@
     {
       "SPDXID": "SPDXRef-Package-ToolingScript",
       "name": "Local script util/generate-tooling-sbom.sh",
-      "versionInfo": "2b61071419c2029983cd12b9e706e77635f9e6f4",
+      "versionInfo": "bf1ec541370724eddb95c3a56d21f87f164760b8",
       "downloadLocation": "https://github.com/cncf/sbom.git",
       "filesAnalyzed": false,
       "supplier": "Organization: CNCF",
-      "homepage": "https://github.com/cncf/sbom/blob/2b61071419c2029983cd12b9e706e77635f9e6f4/util/generate-tooling-sbom.sh",
+      "homepage": "https://github.com/cncf/sbom/blob/bf1ec541370724eddb95c3a56d21f87f164760b8/util/generate-tooling-sbom.sh",
       "primaryPackagePurpose": "SOURCE",
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
@@ -111,6 +137,84 @@
       "filesAnalyzed": false,
       "supplier": "Organization: Kusari",
       "homepage": "https://github.com/kusari-oss/waybill",
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-CBOMkit",
+      "name": "CBOMkit-action",
+      "versionInfo": "sha256:47c2505267dc5f055152616ffa0d0076b7d0824fe9e0de670b572d1ebad2fc4b",
+      "downloadLocation": "https://ghcr.io/cbomkit/cbomkit-action@sha256:47c2505267dc5f055152616ffa0d0076b7d0824fe9e0de670b572d1ebad2fc4b",
+      "filesAnalyzed": false,
+      "supplier": "Organization: PQCA",
+      "homepage": "https://github.com/cbomkit/cbomkit-action",
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cdxgen",
+      "name": "cdxgen",
+      "versionInfo": "v13.9.0",
+      "downloadLocation": "https://github.com/cdxgen/cdxgen/releases/download/v13.9.0/cdxgen-linux-amd64",
+      "filesAnalyzed": false,
+      "supplier": "Organization: cdxgen",
+      "homepage": "https://github.com/cdxgen/cdxgen",
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-CARGO",
+      "name": "cargo",
+      "versionInfo": "1.100.0",
+      "downloadLocation": "https://static.rust-lang.org/dist/cargo-1.100.0-x86_64-unknown-linux-gnu.tar.gz",
+      "filesAnalyzed": false,
+      "supplier": "NOASSERTION",
+      "homepage": "https://www.rust-lang.org",
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-RUSTC",
+      "name": "rustc",
+      "versionInfo": "1.100.0",
+      "downloadLocation": "https://static.rust-lang.org/dist/rustc-1.100.0-x86_64-unknown-linux-gnu.tar.gz",
+      "filesAnalyzed": false,
+      "supplier": "NOASSERTION",
+      "homepage": "https://www.rust-lang.org",
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-RUSI",
+      "name": "rusi",
+      "versionInfo": "v4.4.0",
+      "downloadLocation": "https://github.com/cdxgen/cdxgen-plugins-bin/releases/download/v4.4.0/rusi-linux-amd64",
+      "filesAnalyzed": false,
+      "supplier": "NOASSERTION",
+      "homepage": "https://github.com/cdxgen/cdxgen-plugins-bin/tree/v4.4.0/thirdparty/rusi",
+      "primaryPackagePurpose": "APPLICATION",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-DOSAI",
+      "name": "dosai",
+      "versionInfo": "v5.0.0",
+      "downloadLocation": "https://github.com/owasp-dep-scan/dosai/releases/download/v5.0.0/Dosai-linux-amd64-full",
+      "filesAnalyzed": false,
+      "supplier": "NOASSERTION",
+      "homepage": "https://github.com/owasp-dep-scan/dosai",
       "primaryPackagePurpose": "APPLICATION",
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
@@ -178,6 +282,16 @@
     {
       "spdxElementId": "SPDXRef-Package-Tooling-CI",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef----GITHUB-WORKFLOWS-REUSABLE-CBOM-YML"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef----GITHUB-WORKFLOWS-REUSABLE-SBOM-YML"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-ACTIONS-CHECKOUT-V5"
     },
     {
@@ -209,6 +323,36 @@
       "spdxElementId": "SPDXRef-Package-Tooling-CI",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-Waybill"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-CBOMkit"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cdxgen"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-CARGO"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-RUSTC"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-RUSI"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Tooling-CI",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-DOSAI"
     },
     {
       "spdxElementId": "SPDXRef-Package-Tooling-CI",

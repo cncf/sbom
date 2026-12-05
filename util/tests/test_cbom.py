@@ -141,6 +141,27 @@ class CoverageTests(unittest.TestCase):
         self.assertNotIn("annotations", bom)
         self.assertEqual(len(bom["components"]), 1)
 
+    def test_merge_retains_nested_metadata_components_and_graph(self):
+        value = document()
+        value["metadata"]["component"]["components"] = [
+            {"type": "application", "name": "frontend", "bom-ref": "frontend"}]
+        value["metadata"]["component"]["components"][0]["components"] = [{
+            "type": "cryptographic-asset", "name": "nested", "bom-ref": "nested",
+            "cryptoProperties": {"assetType": "algorithm"}}]
+        value["dependencies"].append({"ref": "frontend", "dependsOn": ["sha"]})
+        bom = cbom.merge([("javascript", value)], "o", "r", "v1", "a" * 40, "", ["javascript"])
+        self.assertEqual(bom["metadata"]["component"]["components"][0]["bom-ref"],
+                         "javascript:frontend")
+        self.assertIn({"ref": "javascript:frontend", "dependsOn": ["javascript:sha"]},
+                      bom["dependencies"])
+        self.assertEqual(cbom.crypto_asset_count(bom["components"] + [bom["metadata"]["component"]]), 2)
+        with tempfile.TemporaryDirectory() as work:
+            for name in ("bom-1.6.schema.json", "spdx.schema.json", "jsf-0.82.schema.json"):
+                schema = {"$schema": "http://json-schema.org/draft-07/schema#",
+                          "$id": "http://cyclonedx.org/schema/" + name, "type": "object"}
+                Path(work, name).write_text(json.dumps(schema))
+            cbom.validate(bom, Path(work))
+
     def test_unsupported_project_writes_status_not_fake_cbom(self):
         for extension in (".rb", ".c", ".cpp", ".h"):
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as work:
@@ -246,12 +267,23 @@ class CoverageTests(unittest.TestCase):
                 if language == "java":
                     self.assertIn("CBOMKIT_JAVA_REQUIRE_BUILD=false", command)
                     self.assertIn("-Xmx4g", command)
+                if language == "python":
+                    self.assertIn("-Xmx5g", command)
                 if language == "javascript":
                     self.assertIn("--no-install-deps", command)
                     self.assertIn("--reachables-slices-file", command)
                 if language == "csharp":
                     self.assertNotIn("--build", command)
                     self.assertNotIn("--restore", command)
+
+    def test_scanner_reports_heap_failure_without_source_logs(self):
+        def start(*args, **kwargs):
+            kwargs["stdout"].write(b"java.lang.OutOfMemoryError: private source literal\n")
+            return Mock(wait=Mock(return_value=1))
+        with tempfile.TemporaryDirectory() as work, \
+                patch.object(cbom.subprocess, "Popen", side_effect=start):
+            with self.assertRaisesRegex(RuntimeError, "^java: scanner ran out of Java heap; raw logs withheld$"):
+                cbom.scan(Path("/source"), "java", "sha256:fixed", Path(work))
 
     def test_rust_index_excludes_upstream_execution_and_retains_nested_sources(self):
         with tempfile.TemporaryDirectory() as work:
@@ -300,15 +332,31 @@ class CoverageTests(unittest.TestCase):
                          "nested/main.rs")
         self.assertEqual(converted["components"][1]["cryptoProperties"]["assetType"],
                          "related-crypto-material")
+        degraded = copy.deepcopy(report)
+        degraded["diagnostics"] = [
+            {"kind": "macro", "message": "private source literal"},
+            {"kind": "module-resolution", "message": "private source literal"},
+            {"kind": "import-resolution", "message": "private source literal"},
+            {"kind": "macro", "message": "private source literal"},
+        ]
+        bom = cbom.merge([("rust", cbom.rust_document(degraded))],
+                         "o", "r", "v1", "a" * 40, "", ["rust"])
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        self.assertEqual(properties["cncf:cbom:coverage"], "partial")
+        self.assertEqual(json.loads(properties["cncf:cbom:rustDiagnosticCounts"]),
+                         {"macro": 2, "module-resolution": 1, "import-resolution": 1})
+        self.assertNotIn("private source literal", json.dumps(bom))
         negative = copy.deepcopy(report)
         negative["crypto"] = None
         negative["stats"].update(crypto_library_count=0, crypto_component_count=0,
                                  crypto_material_count=0)
         self.assertEqual(cbom.rust_document(negative)["components"], [])
-        for change in ("diagnostics", "backend", "version", "empty", "shape", "identity"):
+        for change in ("diagnostics", "missing-diagnostics", "backend", "version", "empty", "shape", "identity"):
             bad = copy.deepcopy(report)
             if change == "diagnostics":
-                bad["diagnostics"] = [{"message": "private source literal"}]
+                bad["diagnostics"] = [{"kind": "parse-failed", "message": "private source literal"}]
+            elif change == "missing-diagnostics":
+                del bad["diagnostics"]
             elif change == "backend":
                 bad["options"]["backend"] = "compiler"
             elif change == "version":

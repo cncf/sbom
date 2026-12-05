@@ -68,12 +68,25 @@ for MODE in clone-fail tag-fail; do
   jq -e '.uploaded==0 and .failed==["example/good@v1.0.0"]' "$CBOM_RESULT_FILE"
 done
 MODE=success
-jq -c '.key_prefix="../escape/"' "$TMP/good.jsonl" >"$TMP/unsafe.jsonl"
-: >"$CALLS"
+for bad in '.key_prefix="../escape/"' '.tag=null' '.supplier="bad\u001fvalue"' '.owner=7'; do
+  cat "$TMP/good.jsonl" >"$TMP/unsafe.jsonl"
+  jq -c "$bad" "$TMP/good.jsonl" >>"$TMP/unsafe.jsonl"
+  cat "$TMP/good.jsonl" >>"$TMP/unsafe.jsonl"
+  : >"$CALLS"
+  if bash "$ROOT/util/cbom-worker.sh" "$TMP/unsafe.jsonl" 0 1 >"$TMP/log" 2>&1; then
+    echo "Unsafe plan accepted: $bad"; exit 1
+  fi
+  [[ ! -s "$CALLS" ]]
+done
+printf '{"owner":\n' >>"$TMP/unsafe.jsonl"
 if bash "$ROOT/util/cbom-worker.sh" "$TMP/unsafe.jsonl" 0 1 >"$TMP/log" 2>&1; then
-  echo "Unsafe plan accepted"; exit 1
+  echo "Malformed plan accepted"; exit 1
 fi
 [[ ! -s "$CALLS" ]]
+jq -c '.tag="tool@v1.0.0"' "$TMP/good.jsonl" >"$TMP/at-tag.jsonl"
+bash "$ROOT/util/cbom-worker.sh" "$TMP/at-tag.jsonl" 0 1 >"$TMP/log" 2>&1
+grep -q 'refs/tags/tool@v1.0.0^{commit}' "$CALLS"
+grep -q 'parent/good/tool@v1.0.0/parent_good_tool@v1_0_0_cbom.json' "$CALLS"
 if bash "$ROOT/util/cbom-worker.sh" "$TMP/good.jsonl" 2 2 >"$TMP/log" 2>&1; then
   echo "Invalid shard accepted"; exit 1
 fi

@@ -563,6 +563,11 @@ so Rusi is invoked directly rather than relaxing our no-build boundary.
 The pinned Rusi detects the tested SHA-256/SHA-512/AES-GCM calls but misses
 `Sha384::digest`, even in a file it successfully parses; language support is
 not a guarantee of every crypto API or algorithm.
+Rusi may report unanalysed macro bodies or unresolved module/import references,
+including module-resolution warnings caused by the synthetic index. Such
+reports are retained as **partial**, with diagnostic-kind counts in metadata;
+raw messages are withheld because they may include source text. Unknown
+diagnostic kinds still fail the scan rather than silently publishing it.
 The outputs are merged into one document, with namespaced component references
 and preserved crypto properties, source evidence, dependency graphs and
 producer vulnerability findings.

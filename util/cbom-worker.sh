@@ -15,13 +15,17 @@ trap 'rm -rf "$TMP"' EXIT
 [[ "$S3_ENDPOINT" == https://* || "$S3_ENDPOINT" == http://* ]] || S3_ENDPOINT="https://$S3_ENDPOINT"
 
 # Validate before invoking git or deriving paths from the plan.
-jq -ce '
-  if (.owner | test("^[A-Za-z0-9-]+$")) and
+jq -sce '
+  def valid:
+     type == "object" and
+     ([.owner, .repo, .tag, .key_prefix, .bucket, .supplier] | all(.[]; type == "string")) and
+     (.supplier | test("[\u0000-\u001f\u007f]") | not) and
+     (.owner | test("^[A-Za-z0-9-]+$")) and
      (.repo | test("^[A-Za-z0-9_.-]+$")) and .repo != "." and .repo != ".." and
-     (.tag | test("^[A-Za-z0-9][A-Za-z0-9.+_-]*$")) and
+     (.tag | test("^[A-Za-z0-9][A-Za-z0-9.+_@-]*$")) and
      (.key_prefix | test("^[a-z0-9-]+/([a-z0-9-]+/)?$")) and
-     (.bucket | test("^[A-Za-z0-9._-]+$"))
-  then . else error("invalid CBOM plan item") end
+     (.bucket | test("^[A-Za-z0-9._-]+$"));
+  if all(.[]; valid) then .[] else error("invalid CBOM plan item") end
 ' "$PLAN" >"$TMP/validated.jsonl"
 awk -v w="$WORKER" -v n="$WORKERS" 'NR % n == w' "$TMP/validated.jsonl" >"$TMP/shard.jsonl"
 

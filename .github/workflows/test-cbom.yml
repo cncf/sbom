@@ -47,3 +47,16 @@ jobs:
           bash util/cbom/setup.sh
       - name: Verify native findings, mixed coverage and nested modules
         run: python3 util/tests/cbom-smoke.py
+
+  production-runner-smoke:
+    if: ${{ github.event_name == 'push' && github.repository == 'cncf/sbom' }}
+    runs-on: cncf-c-ubuntu-2-8-x86
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Provision production runner
+        run: bash util/cbom/runner-setup.sh
+      - name: Verify native findings, mixed coverage and nested modules
+        run: python3 util/tests/cbom-smoke.py

@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -461,6 +462,86 @@ class ValidationTests(unittest.TestCase):
                 cbom.validate(bad, root)
 
 
+class RunnerSetupTests(unittest.TestCase):
+    def test_runner_setup_installs_missing_venv_and_stops_on_install_failure(self):
+        for mode in ("missing", "present", "install-fails", "docker-fails"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                util = root / "util/cbom"
+                util.mkdir(parents=True)
+                for name in ("runner-setup.sh", "setup.sh", "requirements.txt"):
+                    shutil.copyfile(UTIL / "cbom" / name, util / name)
+                binaries = root / "bin"
+                binaries.mkdir()
+                scripts = {
+                    "python3": """#!/usr/bin/env bash
+echo "python3 $*" >> "$TEST_ROOT/log"
+if [ "$1" = -c ]; then test -f "$TEST_ROOT/ensurepip"; exit; fi
+if [ "$1" = -m ] && [ "$2" = venv ]; then
+  mkdir -p "$3/bin"
+  printf '#!/usr/bin/env bash\\necho "pip $*" >> "$TEST_ROOT/log"\\n' > "$3/bin/python"
+  chmod +x "$3/bin/python"
+  exit 0
+fi
+exit 1
+""",
+                    "sudo": """#!/usr/bin/env bash
+echo "sudo $*" >> "$TEST_ROOT/log"
+if [ "$1" = apt-get ] && [ "$2" = install ]; then
+  [ "${FAIL_INSTALL:-}" != 1 ] || exit 1
+  touch "$TEST_ROOT/ensurepip"
+fi
+""",
+                    "docker": """#!/usr/bin/env bash
+echo "docker $*" >> "$TEST_ROOT/log"
+if [ "$1" = info ] && [ "${FAIL_DOCKER:-}" = 1 ]; then exit 1; fi
+""",
+                    "curl": """#!/usr/bin/env bash
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = -o ]; then touch "$2"; exit; fi
+  shift
+done
+exit 1
+""",
+                    "aws": '#!/usr/bin/env bash\necho "aws $*" >> "$TEST_ROOT/log"\n',
+                }
+                for name, script in scripts.items():
+                    path = binaries / name
+                    path.write_text(script)
+                    path.chmod(0o755)
+                if mode == "present":
+                    (root / "ensurepip").touch()
+                env = os.environ | {
+                    "PATH": str(binaries) + os.pathsep + os.environ["PATH"],
+                    "TEST_ROOT": str(root), "GITHUB_PATH": str(root / "github-path"),
+                    "FAIL_INSTALL": "1" if mode == "install-fails" else "0",
+                    "FAIL_DOCKER": "1" if mode == "docker-fails" else "0",
+                }
+                run = subprocess.run(["bash", "util/cbom/runner-setup.sh"], cwd=root,
+                                     env=env, capture_output=True, text=True)
+                log = (root / "log").read_text()
+                if mode == "install-fails":
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertNotIn("python3 -m venv", log)
+                    self.assertNotIn("docker info", log)
+                    continue
+                if mode == "docker-fails":
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn("docker info", log)
+                    self.assertNotIn("docker build", log)
+                    self.assertNotIn("aws --version", log)
+                    continue
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual("sudo apt-get install -y -q python3-venv" in log, mode == "missing")
+                self.assertIn("python3 -m venv .local/cbom/venv", log)
+                self.assertIn("pip -m pip install --quiet -r util/cbom/requirements.txt", log)
+                self.assertIn("docker info", log)
+                self.assertIn("docker build --quiet -t cncf-cbom:local", log)
+                self.assertIn("aws --version", log)
+                self.assertEqual((root / "github-path").read_text().strip(),
+                                 str(root / ".local/cbom/venv/bin"))
+
+
 class WorkflowTests(unittest.TestCase):
     def test_cbom_defaults_and_parallel_job_wiring(self):
         workflow = json.loads(subprocess.check_output([
@@ -496,7 +577,19 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(worker["strategy"]["max-parallel"], parallel)
                 self.assertEqual(worker["strategy"]["matrix"]["worker"],
                                  "${{ fromJson(inputs.worker_list) }}")
-                self.assertNotIn("needs", worker)
+                if kind == "cbom":
+                    preflight = child["jobs"]["preflight"]
+                    self.assertEqual(worker["needs"], "preflight")
+                    self.assertEqual(preflight["runs-on"], worker["runs-on"])
+                    self.assertEqual(preflight["steps"][1]["run"], "bash util/cbom/runner-setup.sh")
+                    self.assertEqual(preflight["steps"][2]["run"], "python3 util/tests/cbom-smoke.py")
+                    self.assertNotIn("env", preflight)
+                    self.assertTrue(all("env" not in step for step in preflight["steps"]))
+                    self.assertEqual(next(step["run"] for step in worker["steps"]
+                                          if step.get("name") == "Install source scanners and validator"),
+                                     preflight["steps"][1]["run"])
+                else:
+                    self.assertNotIn("needs", worker)
                 plan = next(step for step in worker["steps"]
                             if step.get("uses") == "actions/download-artifact@v4")
                 self.assertEqual(plan["with"]["name"], "sbom-plan")
@@ -504,9 +597,16 @@ class WorkflowTests(unittest.TestCase):
                                if f"util/{kind}-worker.sh" in step.get("run", ""))
                 self.assertIn('"${{ inputs.workers }}"', command)
                 summary_job = child["jobs"]["summarize"]
-                self.assertEqual(summary_job["needs"], "generate")
+                self.assertEqual(summary_job["needs"],
+                                 ["preflight", "generate"] if kind == "cbom" else "generate")
                 self.assertEqual(summary_job["if"], "${{ always() }}")
                 self.assertIn("${{ needs.generate.result }}", summary_job["steps"][-1]["env"].values())
+                if kind == "cbom":
+                    self.assertEqual(summary_job["steps"][1]["if"],
+                                     "${{ needs.preflight.result == 'success' }}")
+                    self.assertEqual(summary_job["steps"][-1]["env"]["CBOM_PREFLIGHT_RESULT"],
+                                     "${{ needs.preflight.result }}")
+                    self.assertIn("worker matrix was not started", summary_job["steps"][-1]["run"])
         tests = json.loads(subprocess.check_output([
             "yq", "-o=json", ".", str(UTIL.parent / ".github/workflows/test-cbom.yml")], text=True))
         for event in ("pull_request", "push"):
@@ -514,6 +614,12 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn(f".github/workflows/reusable-{kind}.yml", tests["on"][event]["paths"])
         self.assertIn("python3 util/tests/cbom-smoke.py",
                       tests["jobs"]["scanner-smoke"]["steps"][-1]["run"])
+        runner_test = tests["jobs"]["production-runner-smoke"]
+        self.assertEqual(runner_test["runs-on"], "cncf-c-ubuntu-2-8-x86")
+        self.assertIn("github.event_name == 'push'", runner_test["if"])
+        self.assertIn("github.repository == 'cncf/sbom'", runner_test["if"])
+        self.assertEqual(runner_test["steps"][1]["run"], "bash util/cbom/runner-setup.sh")
+        self.assertEqual(runner_test["steps"][2]["run"], "python3 util/tests/cbom-smoke.py")
 
 
 if __name__ == "__main__":

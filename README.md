@@ -514,6 +514,14 @@ They consume the same plan artifact within the same workflow run; repository
 and release discovery is not repeated. The combined run can still fail if
 either branch fails, without preventing the other branch from completing.
 
+Before starting the CBOM matrix, one job on the production CNCF runner installs
+the same dependencies and runs source-scanner fixtures. If this preflight fails,
+no CBOM workers start and the summary points to the failed preflight. The
+runner setup installs `python3-venv` when Python lacks `ensurepip`, and checks
+Docker, the pinned scanner image, schemas and AWS CLI before scanning. This
+check is repeated on trusted pushes to the upstream repository; it does not
+run untrusted fork PR code on the self-hosted runner.
+
 Release source checkouts remain separate in the two worker types, as before.
 Sharing the plan avoids duplicate planning API calls, not duplicate source
 downloads. No source-archive upload/download stage or extra cache is introduced.

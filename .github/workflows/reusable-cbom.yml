@@ -22,7 +22,20 @@ permissions:
   contents: read
 
 jobs:
+  preflight:
+    runs-on: cncf-c-ubuntu-2-8-x86
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install source scanners and validator
+        run: bash util/cbom/runner-setup.sh
+      - name: Verify source scanners before starting workers
+        run: python3 util/tests/cbom-smoke.py
+
   generate:
+    needs: preflight
     runs-on: cncf-c-ubuntu-2-8-x86
     timeout-minutes: 180
     strategy:
@@ -38,16 +51,7 @@ jobs:
         with:
           name: sbom-plan
       - name: Install source scanners and validator
-        run: |
-          python3 -m venv .local/cbom/venv
-          .local/cbom/venv/bin/pip install --quiet -r util/cbom/requirements.txt
-          echo "$PWD/.local/cbom/venv/bin" >> "$GITHUB_PATH"
-          bash util/cbom/setup.sh
-          if ! command -v aws >/dev/null; then
-            curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/cbom-aws.zip
-            unzip -q /tmp/cbom-aws.zip -d /tmp/cbom-aws
-            sudo /tmp/cbom-aws/aws/install
-          fi
+        run: bash util/cbom/runner-setup.sh
       - name: Generate and upload CBOMs
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.OCI_S3_ACCESS_KEY }}
@@ -67,7 +71,7 @@ jobs:
           retention-days: 7
 
   summarize:
-    needs: generate
+    needs: [preflight, generate]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -75,6 +79,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
+        if: ${{ needs.preflight.result == 'success' }}
         with:
           pattern: cbom-result-*
           path: cbom-results
@@ -85,4 +90,11 @@ jobs:
           CBOM_WORKERS: ${{ inputs.workers }}
           CBOM_ITEMS: ${{ inputs.items }}
           CBOM_JOB_RESULT: ${{ needs.generate.result }}
-        run: python3 util/cbom/summary.py cbom-results >> "$GITHUB_STEP_SUMMARY"
+          CBOM_PREFLIGHT_RESULT: ${{ needs.preflight.result }}
+        run: |
+          if [ "$CBOM_PREFLIGHT_RESULT" != success ]; then
+            echo "### CBOM preflight failed; worker matrix was not started" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::CBOM preflight ${CBOM_PREFLIGHT_RESULT}; see preflight job logs"
+            exit 1
+          fi
+          python3 util/cbom/summary.py cbom-results >> "$GITHUB_STEP_SUMMARY"

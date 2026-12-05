@@ -80,6 +80,16 @@ def main():
         cbom.stage_rust(FIXTURES / "rust", rust_source)
         cbom.scan(rust_source, "rust", cbom.IMAGE, rust_canary)
         assert not (rust_canary / "unexpected-build-execution").exists(), "Rust build script executed"
+        rust_partial = directory / "rust-partial"
+        shutil.copytree(FIXTURES / "rust", rust_partial)
+        (rust_partial / "src" / "incomplete.rs").write_text(
+            "mod missing;\nfn example(x: u8) -> bool { matches!(x, 1) }\n")
+        bom, result = generate(rust_partial, directory, "rust-partial")
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        assert result["status"] == "partial" and not result["unsupported_languages"]
+        assert properties["cncf:cbom:coverage"] == "partial"
+        assert json.loads(properties["cncf:cbom:rustDiagnosticCounts"])["module-resolution"] >= 1
+        assert "incomplete.rs" not in properties["cncf:cbom:rustDiagnosticCounts"]
         csharp_canary = directory / "csharp-canary"
         csharp_canary.mkdir()
         cbom.scan((FIXTURES / "csharp").resolve(), "csharp", cbom.IMAGE, csharp_canary)

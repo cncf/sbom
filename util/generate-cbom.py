@@ -137,8 +137,14 @@ def rust_document(report):
             or not isinstance(report.get("options"), dict) or report["options"].get("backend") != "stable"
             or not isinstance(report.get("stats"), dict) or not report["stats"].get("file_count")):
         raise ValueError("rust: invalid or empty source analysis report")
-    if report.get("diagnostics"):
-        raise RuntimeError("rust: analyzer reported incomplete source analysis; raw diagnostics withheld")
+    diagnostics = report.get("diagnostics")
+    if not isinstance(diagnostics, list) or any(
+            not isinstance(item, dict) or item.get("kind") not in
+            ("macro", "module-resolution", "import-resolution") for item in diagnostics):
+        raise RuntimeError("rust: analyzer reported an unknown failure; raw diagnostics withheld")
+    diagnostic_counts = {kind: sum(item["kind"] == kind for item in diagnostics)
+                         for kind in ("macro", "module-resolution", "import-resolution")
+                         if any(item["kind"] == kind for item in diagnostics)}
     crypto = report.get("crypto")
     if crypto is None and all(report["stats"].get(key) == 0 for key in (
             "crypto_library_count", "crypto_component_count", "crypto_material_count")):
@@ -176,6 +182,8 @@ def rust_document(report):
             }
             components.append(component)
     return {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+            "metadata": {"properties": [{"name": "cncf:cbom:rustDiagnosticCounts",
+                                         "value": json.dumps(diagnostic_counts)}]},
             "components": components}
 
 
@@ -204,6 +212,12 @@ def write_json(path, value):
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(value, indent=2) + "\n")
     temporary.replace(path)
+
+
+def crypto_asset_count(components):
+    return sum((component["type"] == "cryptographic-asset") +
+               crypto_asset_count(component.get("components", []))
+               for component in components)
 
 
 def validate(bom, schema_dir):
@@ -263,11 +277,16 @@ def validate(bom, schema_dir):
 def merge(documents, owner, repo, tag, commit, project, detected):
     """Keep each producer's graph intact, namespacing refs across producers."""
     root_ref = "repository"
-    components, dependencies, tools, vulnerabilities = [], {}, [], []
+    components, root_components, dependencies, tools, vulnerabilities = [], [], {}, [], []
+    rust_diagnostics = {}
     for language, document in documents:
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
         document = copy.deepcopy(document)
+        if language == "rust":
+            for prop in document.get("metadata", {}).get("properties", []):
+                if prop.get("name") == "cncf:cbom:rustDiagnosticCounts":
+                    rust_diagnostics = json.loads(prop["value"])
         mapping = {}
 
         def find_refs(value):
@@ -284,6 +303,7 @@ def merge(documents, owner, repo, tag, commit, project, detected):
                     find_refs(child)
         find_refs(document.get("components", []))
         find_refs(document.get("vulnerabilities", []))
+        find_refs(document.get("metadata", {}).get("component", {}).get("components", []))
         parent_ref = document.get("metadata", {}).get("component", {}).get("bom-ref")
         if parent_ref:
             mapping[parent_ref] = root_ref
@@ -303,6 +323,7 @@ def merge(documents, owner, repo, tag, commit, project, detected):
         document = rewrite(document)
         for component in document.get("components", []):
             components.append(component)
+        root_components.extend(document.get("metadata", {}).get("component", {}).get("components", []))
         vulnerabilities.extend(document.get("vulnerabilities", []))
         for dependency in document.get("dependencies", []):
             entry = dependencies.setdefault(dependency["ref"], {"ref": dependency["ref"]})
@@ -318,7 +339,7 @@ def merge(documents, owner, repo, tag, commit, project, detected):
                                        else [key]) if language in detected})
     unsupported = sorted(set(detected) - set(scanned))
     properties = {
-        "cncf:cbom:coverage": "partial" if unsupported else "source-only",
+        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics else "source-only",
         "cncf:cbom:detectedLanguages": json.dumps(detected),
         "cncf:cbom:scannedLanguages": json.dumps(scanned),
         "cncf:cbom:unsupportedLanguages": json.dumps(unsupported),
@@ -326,12 +347,16 @@ def merge(documents, owner, repo, tag, commit, project, detected):
         "cncf:cbom:limitations": LIMITATIONS,
         "cncf:cbom:scannerImage": IMAGE,
     }
+    if rust_diagnostics:
+        properties["cncf:cbom:rustDiagnosticCounts"] = json.dumps(rust_diagnostics, sort_keys=True)
     component = {
         "type": "application", "bom-ref": root_ref, "name": f"{owner}/{repo}",
         "version": tag,
         "externalReferences": [
             {"type": "vcs", "url": f"https://github.com/{owner}/{repo}/tree/{commit}"}],
     }
+    if root_components:
+        component["components"] = root_components
     metadata = {
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "component": component, "tools": {"components": tools},
@@ -394,7 +419,8 @@ def scan(source, language, image_id, output):
             "-e", "CBOMKIT_JAVA_REQUIRE_BUILD=false",
             "-e", "CBOMKIT_WRITE_EMPTY_CBOMS=true",
             "-e", "CBOMKIT_EXCLUDE=(^|/)(test|tests|testdata|vendor|node_modules|build|dist|target)/|_test\\.go$",
-            "--entrypoint", "java", image_id, "-Duser.home=/tmp", "-Xmx4g",
+            "--entrypoint", "java", image_id, "-Duser.home=/tmp",
+            "-Xmx5g" if language == "python" else "-Xmx4g",
             "-jar", "/cbomkit-action/CBOMkit-action.jar",
         ]
     # Scanner logs can contain source literals; never publish them or stream them to CI.
@@ -413,6 +439,10 @@ def scan(source, language, image_id, output):
                 if re.match(rb"(WARN: atom exited with status|atom reported a failure|"
                             rb"Unable to generate (reachables|usages) slice)", line):
                     raise RuntimeError(f"{language}: source analyzer failed; raw logs withheld")
+        if status and language in ("go", "java", "python"):
+            logs.seek(0)
+            if any(b"java.lang.OutOfMemoryError" in line for line in logs):
+                raise RuntimeError(f"{language}: scanner ran out of Java heap; raw logs withheld")
     if status:
         raise RuntimeError(f"{language}: scanner exited {status}; raw logs withheld")
     path = output / ("rusi.json" if language == "rust" else "cbom.json")
@@ -493,8 +523,10 @@ def main():
         bom["metadata"]["properties"].append({"name": "cncf:cbom:scannerImageID", "value": image_id})
         schema_dir = Path(os.environ.get("CBOM_SCHEMA_DIR", ROOT.parent / ".local/cbom/schema"))
         validate(bom, schema_dir)
-        count = sum(c["type"] == "cryptographic-asset" for c in bom["components"])
-        result.update(status="partial" if result["unsupported_languages"] else "generated",
+        count = crypto_asset_count(bom["components"] + [bom["metadata"]["component"]])
+        coverage = next(p["value"] for p in bom["metadata"]["properties"]
+                        if p["name"] == "cncf:cbom:coverage")
+        result.update(status="partial" if coverage == "partial" else "generated",
                       crypto_assets=count, zero_findings=count == 0)
         write_json(args.output, bom)
         return 0

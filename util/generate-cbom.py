@@ -299,6 +299,62 @@ def validate(bom, schema_dir):
         raise ValueError("scanner output contains private key or secret material")
 
 
+def reconcile_metadata_components(document):
+    """Combine cdxgen's overlapping package and nested metadata definitions."""
+    components = document.get("components", [])
+    metadata = document.get("metadata", {})
+    if not isinstance(metadata, dict) or not isinstance(metadata.get("component", {}), dict):
+        raise ValueError("javascript: invalid producer metadata")
+    nested = metadata.get("component", {}).get("components", [])
+    if (not isinstance(components, list) or not isinstance(nested, list)
+            or any(not isinstance(item, dict) or
+                   ("bom-ref" in item and (not isinstance(item["bom-ref"], str) or not item["bom-ref"]))
+                   for item in components + nested)):
+        raise ValueError("javascript: invalid producer component collection")
+    by_ref = {item["bom-ref"]: item for item in components if "bom-ref" in item}
+    if len(by_ref) != sum("bom-ref" in item for item in components):
+        raise ValueError("javascript: duplicate producer bom-ref")
+    matched = set()
+
+    def combine(target, extra):
+        for key, value in extra.items():
+            if key not in target:
+                target[key] = value
+            elif target[key] == value:
+                continue
+            elif isinstance(target[key], dict) and isinstance(value, dict):
+                combine(target[key], value)
+            elif isinstance(target[key], list) and isinstance(value, list):
+                target[key].extend(item for item in value if item not in target[key])
+            else:
+                raise ValueError("javascript: conflicting duplicate component metadata")
+
+    for index, item in enumerate(nested):
+        ref = item.get("bom-ref")
+        if ref not in by_ref:
+            continue
+        if ref in matched:
+            raise ValueError("javascript: duplicate producer bom-ref")
+        matched.add(ref)
+        canonical = by_ref[ref]
+        if (not isinstance(canonical.get("purl"), str) or not canonical["purl"]
+                or canonical["purl"] != item.get("purl")):
+            raise ValueError("javascript: conflicting duplicate component identity")
+        alternate = item.get("type")
+        if alternate != canonical.get("type"):
+            if (alternate, canonical.get("type")) not in (("application", "library"),
+                                                           ("library", "application")):
+                raise ValueError("javascript: conflicting duplicate component type")
+            if not isinstance(canonical.get("properties", []), list):
+                raise ValueError("javascript: invalid duplicate component properties")
+            item.pop("type")
+            canonical.setdefault("properties", []).append(
+                {"name": "cncf:cbom:producerAlternateType", "value": alternate})
+        combine(canonical, item)
+        nested[index] = canonical
+    document["components"] = [item for item in components if item.get("bom-ref") not in matched]
+
+
 def merge(documents, owner, repo, tag, commit, project, detected, recovery=None):
     """Keep each producer's graph intact, namespacing refs across producers."""
     root_ref = "repository"
@@ -309,6 +365,8 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
         document = copy.deepcopy(document)
+        if language == "javascript":
+            reconcile_metadata_components(document)
         if language == "rust":
             for prop in document.get("metadata", {}).get("properties", []):
                 if prop.get("name") == "cncf:cbom:rustDiagnosticCounts":

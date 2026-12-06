@@ -12,20 +12,29 @@ for repo in broken unsupported good; do
 done >"$TMP/plan.jsonl"
 git() {
   echo "git $*" >>"$CALLS"
+  if [[ "$MODE" == local ]]; then
+    if [[ "$*" == *" fetch "* ]]; then
+      command git -C "$2" -c credential.helper= fetch --quiet --depth 1 "$LOCAL_REPO" "${@: -1}"
+    else
+      command git "$@"
+    fi
+    return
+  fi
   [[ "$MODE" != clone-fail ]] || return 1
   case "$*" in
     *rev-parse*) [[ "$MODE" != tag-fail ]] || return 1; printf '%040d\n' 1 ;;
-    *checkout*) return 0 ;;
+    *checkout*|*fetch*) return 0 ;;
     *) mkdir -p "${@: -1}" ;;
   esac
 }
 python3() {
-  local result="" output="" repo=""
+  local result="" output="" repo="" commit=""
   while [[ $# -gt 0 ]]; do
     case "$1" in --result) result="$2"; shift ;; --output) output="$2"; shift ;;
-      --repo) repo="$2"; shift ;; esac
+      --repo) repo="$2"; shift ;; --commit) commit="$2"; shift ;; esac
     shift
   done
+  [[ "$MODE" != local || "$commit" == "$EXPECTED_COMMIT" ]] || return 1
   echo "$repo" >>"$CALLS"
   case "$repo" in
     unsupported) echo '{"status":"unsupported","uploaded":0}' >"$result" ;;
@@ -47,6 +56,7 @@ grep -q 'parent/good/1.0.0/parent_good_1_0_0_cbom.json' "$CALLS"
 ! grep -q '_spdx.json' "$CALLS"
 [[ "$(grep -c '^s3api put-object ' "$CALLS")" -eq 1 ]]
 grep -q 'refs/tags/v1.0.0^{commit}' "$CALLS"
+grep -q 'refs/tags/v1.0.0:refs/tags/v1.0.0' "$CALLS"
 # Independent round-robin shards cover all items, including after a scanner failure.
 : >"$CALLS"
 for worker in 0 1; do
@@ -93,4 +103,14 @@ fi
 jq -c '.key_prefix="project/"' "$TMP/good.jsonl" >"$TMP/project.jsonl"
 bash "$ROOT/util/cbom-worker.sh" "$TMP/project.jsonl" 0 1 >"$TMP/log" 2>&1
 grep -q 'project/1.0.0/project_1_0_0_cbom.json' "$CALLS"
+export LOCAL_REPO="$TMP/local-repo"
+command git init --quiet "$LOCAL_REPO"
+command git -C "$LOCAL_REPO" -c user.name=test -c user.email=test@example.invalid commit --quiet --allow-empty -m tag
+export EXPECTED_COMMIT
+EXPECTED_COMMIT="$(command git -C "$LOCAL_REPO" rev-parse HEAD)"
+command git -C "$LOCAL_REPO" tag v1.0.0
+command git -C "$LOCAL_REPO" -c user.name=test -c user.email=test@example.invalid commit --quiet --allow-empty -m branch
+command git -C "$LOCAL_REPO" branch v1.0.0
+MODE=local bash "$ROOT/util/cbom-worker.sh" "$TMP/good.jsonl" 0 1 >"$TMP/log" 2>&1
+grep -q 'refs/tags/v1.0.0:refs/tags/v1.0.0' "$CALLS"
 echo "CBOM worker failure, key and shard tests passed"

@@ -90,6 +90,15 @@ def main():
         assert properties["cncf:cbom:coverage"] == "partial"
         assert json.loads(properties["cncf:cbom:rustDiagnosticCounts"])["module-resolution"] >= 1
         assert "incomplete.rs" not in properties["cncf:cbom:rustDiagnosticCounts"]
+        rust_invalid = directory / "rust-invalid"
+        rust_invalid.mkdir()
+        (rust_invalid / "main.rs").write_text("this is not valid Rust !!!\n")
+        bom, result = generate(rust_invalid, directory, "rust-invalid")
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        assert result["status"] == "partial" and result["zero_findings"] is None
+        assert result["unscanned_languages"] == ["rust"]
+        assert json.loads(properties["cncf:cbom:scannedLanguages"]) == []
+        assert json.loads(properties["cncf:cbom:rustDiagnosticCounts"])["parse"] >= 1
         csharp_canary = directory / "csharp-canary"
         csharp_canary.mkdir()
         cbom.scan((FIXTURES / "csharp").resolve(), "csharp", cbom.IMAGE, csharp_canary)

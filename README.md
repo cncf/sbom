@@ -573,6 +573,10 @@ and the partial result must not be interpreted as a crypto-free Rust scan.
 The outputs are merged into one document, with namespaced component references
 and preserved crypto properties, source evidence, dependency graphs and
 producer vulnerability findings.
+When cdxgen repeats a package as a nested metadata component, matching
+definitions are combined and the package graph is retained. An application/library
+type disagreement is recorded as `cncf:cbom:producerAlternateType`; incompatible
+identities or other scalar conflicts fail validation instead of discarding data.
 Metadata records detected/scanned/unsupported languages, the exact commit,
 scanner versions/image identity and coverage limitations.
 

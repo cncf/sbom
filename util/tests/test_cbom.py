@@ -178,6 +178,71 @@ class CoverageTests(unittest.TestCase):
                 Path(work, name).write_text(json.dumps(schema))
             cbom.validate(bom, Path(work))
 
+    def test_merge_overlapping_javascript_metadata_preserves_component_and_graph(self):
+        value = document()
+        package = {"type": "library", "name": "pkg", "version": "1",
+                   "purl": "pkg:npm/pkg@1", "bom-ref": "pkg",
+                   "properties": [{"name": "source", "value": "package"}],
+                   "evidence": {"occurrences": [{"location": "/src/main.js"}]}}
+        value["components"].append(package)
+        value["metadata"]["component"]["components"] = [{
+            "type": "application", "name": "pkg", "version": "1",
+            "purl": "pkg:npm/pkg@1", "bom-ref": "pkg",
+            "properties": [{"name": "source", "value": "metadata"}],
+            "description": "metadata detail",
+            "components": [{"type": "library", "name": "child", "bom-ref": "child"}],
+        }]
+        value["dependencies"].append({"ref": "pkg", "dependsOn": ["sha", "child"]})
+        original = copy.deepcopy(value)
+        bom = cbom.merge([("javascript", value)], "o", "r", "v1", "a" * 40, "", ["javascript"])
+        self.assertEqual(value, original)
+        self.assertNotIn("javascript:pkg", [c["bom-ref"] for c in bom["components"]])
+        package = bom["metadata"]["component"]["components"][0]
+        self.assertEqual(package["bom-ref"], "javascript:pkg")
+        self.assertEqual(package["type"], "library")
+        self.assertEqual(package["description"], "metadata detail")
+        self.assertEqual(package["evidence"]["occurrences"][0]["location"], "main.js")
+        self.assertEqual(package["components"][0]["bom-ref"], "javascript:child")
+        self.assertEqual(package["properties"], [
+            {"name": "source", "value": "package"},
+            {"name": "cncf:cbom:producerAlternateType", "value": "application"},
+            {"name": "source", "value": "metadata"}])
+        self.assertIn({"ref": "javascript:pkg",
+                       "dependsOn": ["javascript:child", "javascript:sha"]}, bom["dependencies"])
+        with tempfile.TemporaryDirectory() as work:
+            for name in ("bom-1.6.schema.json", "spdx.schema.json", "jsf-0.82.schema.json"):
+                schema = {"$schema": "http://json-schema.org/draft-07/schema#",
+                          "$id": "http://cyclonedx.org/schema/" + name, "type": "object"}
+                Path(work, name).write_text(json.dumps(schema))
+            cbom.validate(bom, Path(work))
+
+    def test_conflicting_or_repeated_metadata_components_fail(self):
+        for change in ("purl", "type", "version", "repeated"):
+            value = document()
+            package = {"type": "library", "name": "pkg", "version": "1",
+                       "purl": "pkg:npm/pkg@1", "bom-ref": "pkg"}
+            value["components"].append(package)
+            nested = copy.deepcopy(package)
+            if change == "purl":
+                nested["purl"] = "pkg:npm/other@1"
+            elif change == "type":
+                nested["type"] = "cryptographic-asset"
+            elif change == "version":
+                nested["version"] = "2"
+            value["metadata"]["component"]["components"] = [nested]
+            if change == "repeated":
+                value["metadata"]["component"]["components"].append(copy.deepcopy(nested))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                cbom.merge([("javascript", value)], "o", "r", "v1", "a" * 40, "", ["javascript"])
+
+    def test_invalid_javascript_component_collections_fail_cleanly(self):
+        for field, invalid in (("components", [None]), ("components", [{"bom-ref": []}]),
+                               ("metadata", []), ("metadata", {"component": {"components": [None]}})):
+            value = document()
+            value[field] = invalid
+            with self.subTest(field=field, invalid=invalid), self.assertRaises(ValueError):
+                cbom.merge([("javascript", value)], "o", "r", "v1", "a" * 40, "", ["javascript"])
+
     def test_merge_retains_component_matching_producer_root(self):
         value = document()
         parent = value["metadata"]["component"]["bom-ref"]

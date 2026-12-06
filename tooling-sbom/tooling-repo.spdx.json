@@ -2,22 +2,22 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "cncf/sbom-tooling b7cc1576f8c2ee4861a91950ed6fcf40672118a1",
-  "documentNamespace": "https://waybill.kusari.dev/spdx/Z6NAWYDCFXXUN7B7WMJKW5MF3435DHCN",
+  "name": "cncf/sbom-tooling f364557847967abf88ccdd03da146e24c4658239",
+  "documentNamespace": "https://waybill.kusari.dev/spdx/EF5YD465K33TBKWMRXJPGAPEXK7IHA2W",
   "creationInfo": {
-    "created": "2026-12-05T23:05:18Z",
+    "created": "2026-12-06T13:06:27Z",
     "creators": [
       "Tool: waybill-0.10.0",
       "Organization: waybill contributors",
-      "Tool: waybill-0.10.0 source: git:https://github.com/cncf/sbom.git#b7cc1576f8c2ee4861a91950ed6fcf40672118a1"
+      "Tool: waybill-0.10.0 source: git:https://github.com/cncf/sbom.git#f364557847967abf88ccdd03da146e24c4658239"
     ],
     "comment": "Scope: manifest (declared transitives included). Observed lifecycle phases: post-build, pre-build. Per-component scope detail in waybill:sbom-tier annotations."
   },
   "packages": [
     {
-      "SPDXID": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "SPDXID": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "name": "cncf/sbom-tooling",
-      "versionInfo": "b7cc1576f8c2ee4861a91950ed6fcf40672118a1",
+      "versionInfo": "f364557847967abf88ccdd03da146e24c4658239",
       "downloadLocation": "NOASSERTION",
       "supplier": "Organization: waybill contributors",
       "filesAnalyzed": false,
@@ -27,12 +27,12 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:generic/cncf%2Fsbom-tooling@b7cc1576f8c2ee4861a91950ed6fcf40672118a1"
+          "referenceLocator": "pkg:generic/cncf%2Fsbom-tooling@f364557847967abf88ccdd03da146e24c4658239"
         },
         {
           "referenceCategory": "SECURITY",
           "referenceType": "cpe23Type",
-          "referenceLocator": "cpe:2.3:a:waybill:cncf_sbom-tooling:b7cc1576f8c2ee4861a91950ed6fcf40672118a1:*:*:*:*:*:*:*"
+          "referenceLocator": "cpe:2.3:a:waybill:cncf_sbom-tooling:f364557847967abf88ccdd03da146e24c4658239:*:*:*:*:*:*:*"
         }
       ]
     },
@@ -65,49 +65,49 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-type\",\"value\":\"workspace\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/rust\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"absent\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:produces-binaries\",\"value\":[\"cbom-fixture\",\"tool\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/tests/data/cbom/rust\\\"]\"}"
         }
@@ -131,31 +131,31 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/csharp/Fixture.csproj\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/tests/data/cbom/csharp/Fixture.csproj\\\"]\"}"
         }
@@ -179,55 +179,55 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-stripped\",\"value\":\"false\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:linkage-kind\",\"value\":\"dynamic\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-packed\",\"value\":\"none\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/discover-repos/discover-repos\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/discover-repos/discover-repos\",\"sha256\":\"9d4805986df95a585ec062e15d0361932526e46f50566ea24ec72081b0bfdcf2\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-build-id\",\"value\":\"185c6a13440d5749934e5fc429a68e22b96a35f1\"}"
         }
@@ -252,55 +252,55 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-stripped\",\"value\":\"false\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:linkage-kind\",\"value\":\"dynamic\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-packed\",\"value\":\"none\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/extract-projects/extract-projects\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/extract-projects/extract-projects\",\"sha256\":\"56868061c74b97722a83519c8db5171a465a07f9405a258c29a0dca26bbb7e4c\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-build-id\",\"value\":\"c60c29a2a642bb9e663834c500a50cec18294381\"}"
         }
@@ -325,55 +325,55 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-class\",\"value\":\"elf\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-stripped\",\"value\":\"false\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:linkage-kind\",\"value\":\"static\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:binary-packed\",\"value\":\"none\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/generate-index/generate-index\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/generate-index/generate-index\",\"sha256\":\"422edc2b11b1ff4077b62be55921d20fee8d284af728871f073217fd177c7adf\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:elf-build-id\",\"value\":\"ba11e747aa3b8bfaaab651cd311223956b3c9077\"}"
         }
@@ -398,31 +398,31 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:evidence-kind\",\"value\":\"dynamic-linkage\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"analyzed\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/discover-repos/discover-repos\",\"util/extract-projects/extract-projects\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/extract-projects/extract-projects\",\"sha256\":\"56868061c74b97722a83519c8db5171a465a07f9405a258c29a0dca26bbb7e4c\"},{\"location\":\"util/discover-repos/discover-repos\",\"sha256\":\"9d4805986df95a585ec062e15d0361932526e46f50566ea24ec72081b0bfdcf2\"}]}"
         }
@@ -452,61 +452,61 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:detected-go\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/go/go.mod\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:example.org\\\\/cbom-fixture:example.org\\\\/cbom-fixture:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.org:example.org\\\\/cbom-fixture:v0.0.0-unknown:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/tests/data/cbom/go/go.mod\",\"sha256\":\"1bcf20477e7e63a41ddde44dae7fb669688168135d724c634ed4670e0952fa24\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"not-queried:incomplete-coordinate\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:produces-binaries\",\"value\":[\"go\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/tests/data/cbom/go\\\"]\"}"
         }
@@ -536,61 +536,61 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:detected-go\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/go-nested/go.mod\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:example.org\\\\/cbom-second-module:example.org\\\\/cbom-second-module:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:example.org:example.org\\\\/cbom-second-module:v0.0.0-unknown:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/tests/data/cbom/go-nested/go.mod\",\"sha256\":\"0354b12eeef964c4dfaf10d52040bacdae4259d8b052712325d7adcbba91f68a\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"not-queried:incomplete-coordinate\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:produces-binaries\",\"value\":[\"go-nested\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/tests/data/cbom/go-nested\\\"]\"}"
         }
@@ -625,61 +625,61 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:detected-go\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/discover-repos/go.mod\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util\\\\/discover-repos:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util\\\\/discover-repos:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util\\\\/discover-repos:v0.0.0-unknown:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/discover-repos/go.mod\",\"sha256\":\"35ccc8d52dacbb2a2e75a94a67de4b4196462fc280c913d7739b0ebc831ded7d\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"not-queried:incomplete-coordinate\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:produces-binaries\",\"value\":[\"discover-repos\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/discover-repos\\\"]\"}"
         }
@@ -714,61 +714,61 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:detected-go\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/extract-projects/go.mod\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util\\\\/extract-projects:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util\\\\/extract-projects:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util:github.com\\\\/cncf\\\\/cncf-automation\\\\/supply-chain\\\\/util\\\\/extract-projects:v0.0.0-unknown:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/extract-projects/go.mod\",\"sha256\":\"2d6874221d68007de5f6c0938725e0b5f48aef12fc8615ccf04e39c19f9a2d80\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"not-queried:incomplete-coordinate\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:produces-binaries\",\"value\":[\"extract-projects\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/extract-projects\\\"]\"}"
         }
@@ -803,61 +803,61 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:detected-go\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/generate-index/go.mod\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:github.com\\\\/cncf\\\\/sbom\\\\/util\\\\/generate-index:github.com\\\\/cncf\\\\/sbom\\\\/util\\\\/generate-index:v0.0.0-unknown:*:*:*:*:*:*:*\",\"cpe:2.3:a:github.com\\\\/cncf\\\\/sbom\\\\/util:github.com\\\\/cncf\\\\/sbom\\\\/util\\\\/generate-index:v0.0.0-unknown:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/generate-index/go.mod\",\"sha256\":\"e08616fc95f249e4858b81bee5864076240ab1bbe9bf1167c470c6feee025dff\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"not-queried:incomplete-coordinate\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:produces-binaries\",\"value\":[\"generate-index\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/generate-index\\\"]\"}"
         }
@@ -898,55 +898,55 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-match\",\"value\":\"go:gopkg.in/check.v1@v0.0.0-20161208181325-20d25e280405\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/discover-repos/go.sum\",\"util/extract-projects/go.sum\",\"util/generate-index/go.sum\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:gopkg.in\\\\/check.v1:gopkg.in\\\\/check.v1:v0.0.0-20161208181325-20d25e280405:*:*:*:*:*:*:*\",\"cpe:2.3:a:gopkg.in:gopkg.in\\\\/check.v1:v0.0.0-20161208181325-20d25e280405:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/discover-repos/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"},{\"location\":\"util/extract-projects/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"},{\"location\":\"util/generate-index/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:go-transitive-source\",\"value\":\"proxy-fetch\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:not-linked\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/discover-repos\\\",\\\"util/extract-projects\\\",\\\"util/generate-index\\\"]\"}"
         }
@@ -987,49 +987,49 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-match\",\"value\":\"go:gopkg.in/yaml.v3@v3.0.1\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/discover-repos/discover-repos\",\"util/discover-repos/go.sum\",\"util/extract-projects/go.sum\",\"util/generate-index/go.sum\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:gopkg.in\\\\/yaml.v3:gopkg.in\\\\/yaml.v3:v3.0.1:*:*:*:*:*:*:*\",\"cpe:2.3:a:gopkg.in:gopkg.in\\\\/yaml.v3:v3.0.1:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/discover-repos/discover-repos\",\"sha256\":\"9d4805986df95a585ec062e15d0361932526e46f50566ea24ec72081b0bfdcf2\"},{\"location\":\"util/discover-repos/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"},{\"location\":\"util/extract-projects/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"},{\"location\":\"util/generate-index/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:go-transitive-source\",\"value\":\"go-mod-graph\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/discover-repos\\\",\\\"util/extract-projects\\\",\\\"util/generate-index\\\"]\"}"
         }
@@ -1058,43 +1058,43 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/discover-repos/go.sum\",\"util/extract-projects/go.sum\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/discover-repos/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"},{\"location\":\"util/extract-projects/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"absent\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:not-linked\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/discover-repos\\\",\\\"util/extract-projects\\\"]\"}"
         }
@@ -1123,43 +1123,43 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/generate-index/go.sum\",\"util/tests/data/cbom/go-nested/go.mod\",\"util/tests/data/cbom/go/go.mod\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/generate-index/go.sum\",\"sha256\":\"e42794fa9b56301ad073de55cac1dea683b320ed951454d8709ffc7156088dd2\"},{\"location\":\"util/tests/data/cbom/go/go.mod\",\"sha256\":\"1bcf20477e7e63a41ddde44dae7fb669688168135d724c634ed4670e0952fa24\"},{\"location\":\"util/tests/data/cbom/go-nested/go.mod\",\"sha256\":\"0354b12eeef964c4dfaf10d52040bacdae4259d8b052712325d7adcbba91f68a\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"absent\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:not-linked\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/generate-index\\\",\\\"util/tests/data/cbom/go\\\",\\\"util/tests/data/cbom/go-nested\\\"]\"}"
         }
@@ -1189,43 +1189,43 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/java\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:example:cbom-fixture:1.0.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:cbom-fixture:cbom-fixture:1.0.0:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"absent\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/tests/data/cbom/java\\\"]\"}"
         }
@@ -1255,37 +1255,37 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/javascript\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"absent\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/tests/data/cbom/javascript\\\"]\"}"
         }
@@ -1315,37 +1315,37 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/typescript\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:demoted-from-main-module\",\"value\":\"true\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcome\",\"value\":\"absent\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/tests/data/cbom/typescript\\\"]\"}"
         }
@@ -1400,49 +1400,49 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-match\",\"value\":\"pypi:jsonschema@4.26.0\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:sbom-tier\",\"value\":\"source\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/cbom/requirements.txt\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cpe-candidates\",\"value\":[\"cpe:2.3:a:jsonschema:jsonschema:4.26.0:*:*:*:*:*:*:*\",\"cpe:2.3:a:python-jsonschema:jsonschema:4.26.0:*:*:*:*:*:*:*\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:requirement-ranges\",\"value\":[\"jsonschema==4.26.0\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":0.85,\"technique\":\"package-database\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.occurrences\",\"value\":[{\"location\":\"util/cbom/requirements.txt\",\"sha256\":\"756cc9e506ae4ee1a6f6c0507088b5cfc0dc8ba350fb2d2d46f1ffa72033adb6\"}]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspace-member\",\"value\":\"[\\\"util/cbom\\\"]\"}"
         }
@@ -1465,25 +1465,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/postprocess-cdx.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/postprocess-cdx.sh\"]}"
         }
@@ -1506,25 +1506,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/cbom/setup.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/cbom/setup.sh\"]}"
         }
@@ -1547,25 +1547,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/generate-sandbox-sbom.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/generate-sandbox-sbom.sh\"]}"
         }
@@ -1588,25 +1588,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/sbom-plan.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/sbom-plan.sh\"]}"
         }
@@ -1629,25 +1629,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/java/pom.xml\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/data/cbom/java/pom.xml\"]}"
         }
@@ -1670,68 +1670,27 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/generate-sbom-local.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/generate-sbom-local.sh\"]}"
-        }
-      ]
-    },
-    {
-      "SPDXID": "SPDXRef-Package-XE6ZIYLEP363UKZU",
-      "name": "cbom-worker.sh",
-      "versionInfo": "NOASSERTION",
-      "downloadLocation": "NOASSERTION",
-      "filesAnalyzed": false,
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "1bd8d2b720554bc4017acc63db88affde6a6cff4803938927cb5b06b05406a44"
-        }
-      ],
-      "licenseDeclared": "NOASSERTION",
-      "licenseConcluded": "NOASSERTION",
-      "annotations": [
-        {
-          "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
-          "annotationType": "OTHER",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/cbom-worker.sh\"]}"
-        },
-        {
-          "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
-          "annotationType": "OTHER",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
-        },
-        {
-          "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
-          "annotationType": "OTHER",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
-        },
-        {
-          "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
-          "annotationType": "OTHER",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/cbom-worker.sh\"]}"
         }
       ]
     },
@@ -1752,25 +1711,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/typescript/package.json\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/data/cbom/typescript/package.json\"]}"
         }
@@ -1793,25 +1752,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/ingest-sbom-oci.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/ingest-sbom-oci.sh\"]}"
         }
@@ -1834,25 +1793,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/prepare-project-matrix.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/prepare-project-matrix.sh\"]}"
         }
@@ -1875,25 +1834,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/generate-sandbox-sbom.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/generate-sandbox-sbom.sh\"]}"
         }
@@ -1916,32 +1875,32 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/migrate-subproject-keys.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/migrate-subproject-keys.sh\"]}"
         }
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-ALDZBRPVVQGQQ33Y",
+      "SPDXID": "SPDXRef-Package-DKVAAC6AWWLDM37S",
       "name": "cbom-worker.sh",
       "versionInfo": "NOASSERTION",
       "downloadLocation": "NOASSERTION",
@@ -1949,7 +1908,7 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "518fa808cd2041f6fa0c3eafd9f894f0b4dedf909419bb207701bab86d677306"
+          "checksumValue": "4fa2e3ac32e39b3f4f083a64531e4c7c52dc3c77a4a886f1004d3b1d2f7950da"
         }
       ],
       "licenseDeclared": "NOASSERTION",
@@ -1957,27 +1916,27 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/cbom-worker.sh\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/cbom-worker.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
-          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/cbom-worker.sh\"]}"
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/cbom-worker.sh\"]}"
         }
       ]
     },
@@ -1998,25 +1957,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/prepare-project-matrix.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/prepare-project-matrix.sh\"]}"
         }
@@ -2039,25 +1998,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/generate-tooling-sbom.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/generate-tooling-sbom.sh\"]}"
         }
@@ -2080,25 +2039,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/postprocess-spdx3.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/postprocess-spdx3.sh\"]}"
         }
@@ -2121,25 +2080,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/postprocess-spdx.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/postprocess-spdx.sh\"]}"
         }
@@ -2162,25 +2121,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/postprocess-cdx.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/postprocess-cdx.sh\"]}"
         }
@@ -2203,27 +2162,68 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/cbom-plan.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/cbom-plan.sh\"]}"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-JMSI44COMS6XKZ2V",
+      "name": "cbom-worker.sh",
+      "versionInfo": "NOASSERTION",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a1ed3845c66199f680658cc70762567f5e6a818764e3e406bd9272dad2e84776"
+        }
+      ],
+      "licenseDeclared": "NOASSERTION",
+      "licenseConcluded": "NOASSERTION",
+      "annotations": [
+        {
+          "annotator": "Tool: waybill-0.10.0",
+          "annotationDate": "2026-12-06T13:06:27Z",
+          "annotationType": "OTHER",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/cbom-worker.sh\"]}"
+        },
+        {
+          "annotator": "Tool: waybill-0.10.0",
+          "annotationDate": "2026-12-06T13:06:27Z",
+          "annotationType": "OTHER",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
+        },
+        {
+          "annotator": "Tool: waybill-0.10.0",
+          "annotationDate": "2026-12-06T13:06:27Z",
+          "annotationType": "OTHER",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
+        },
+        {
+          "annotator": "Tool: waybill-0.10.0",
+          "annotationDate": "2026-12-06T13:06:27Z",
+          "annotationType": "OTHER",
+          "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/cbom-worker.sh\"]}"
         }
       ]
     },
@@ -2244,25 +2244,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/migrate-subproject-keys.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/migrate-subproject-keys.sh\"]}"
         }
@@ -2285,25 +2285,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/sbom-lib.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/sbom-lib.sh\"]}"
         }
@@ -2326,25 +2326,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/sbom-lib.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/sbom-lib.sh\"]}"
         }
@@ -2367,25 +2367,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/s3-upload.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/s3-upload.sh\"]}"
         }
@@ -2408,25 +2408,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/postprocess-spdx.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/postprocess-spdx.sh\"]}"
         }
@@ -2449,25 +2449,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/cbom/runner-setup.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/cbom/runner-setup.sh\"]}"
         }
@@ -2490,25 +2490,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/sbom-worker.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/sbom-worker.sh\"]}"
         }
@@ -2531,25 +2531,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/javascript/package.json\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/data/cbom/javascript/package.json\"]}"
         }
@@ -2572,25 +2572,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/s3-upload.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/s3-upload.sh\"]}"
         }
@@ -2613,25 +2613,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/data/cbom/rust/Cargo.toml\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/data/cbom/rust/Cargo.toml\"]}"
         }
@@ -2654,25 +2654,25 @@
       "annotations": [
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:source-files\",\"value\":[\"util/tests/postprocess-spdx3.sh\"]}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"evidence.identity\",\"value\":{\"confidence\":1.0,\"technique\":\"hash-match\"}}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:component-tier\",\"value\":\"file\"}"
         },
         {
           "annotator": "Tool: waybill-0.10.0",
-          "annotationDate": "2026-12-05T23:05:18Z",
+          "annotationDate": "2026-12-06T13:06:27Z",
           "annotationType": "OTHER",
           "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-paths\",\"value\":[\"util/tests/postprocess-spdx3.sh\"]}"
         }
@@ -2682,56 +2682,56 @@
   "relationships": [
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
-      "relatedSpdxElement": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "relatedSpdxElement": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relationshipType": "DESCRIBES"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-2C7OAD7J3FM63YGT",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-2F4KTXTHSVAGIHRN",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-2KEPY3PHDM2JB53J",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-6T4RFSGHVM33UWTA",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-7XWPDSIZCNNNMXKD",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-IEWLITDRXXXKLOIK",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-ONRPJJ3NQ7ZPCCME",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-QDSNW3HQW5FX6LUO",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-V3OYKR2HDHIMJ2YX",
       "relationshipType": "DEPENDS_ON"
     },
     {
-      "spdxElementId": "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B",
+      "spdxElementId": "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR",
       "relatedSpdxElement": "SPDXRef-Package-YFJ7I3BGPL36UVX4",
       "relationshipType": "DEPENDS_ON"
     },
@@ -2784,108 +2784,108 @@
   "annotations": [
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:generation-context\",\"value\":\"filesystem-scan\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:cisa-2026-lifecycle\",\"value\":\"after-build\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:deps-dev-outcomes\",\"value\":\"{\\\"absent\\\":6,\\\"not-queried:incomplete-coordinate\\\":5,\\\"not-queried:unsupported-ecosystem\\\":35}\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:file-inventory-skipped-build-dirs\",\"value\":\"2\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:os-release-missing-fields\",\"value\":\"[\\\"ID\\\",\\\"VERSION_ID\\\"]\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness\",\"value\":\"partial\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:graph-completeness-reason\",\"value\":\"orphaned-components-detected: 5 component(s) not reachable from root; transitive-edges-unresolvable: generic\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:workspaces-detected\",\"value\":\"[\\\"util/cbom\\\",\\\"util/discover-repos\\\",\\\"util/extract-projects\\\",\\\"util/generate-index\\\",\\\"util/tests/data/cbom/csharp/Fixture.csproj\\\",\\\"util/tests/data/cbom/go\\\",\\\"util/tests/data/cbom/go-nested\\\",\\\"util/tests/data/cbom/java\\\",\\\"util/tests/data/cbom/javascript\\\",\\\"util/tests/data/cbom/rust\\\",\\\"util/tests/data/cbom/typescript\\\"]\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:go-cache-warming-mode\",\"value\":\"off\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:go-transitive-coverage\",\"value\":\"complete\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:go-transitive-fallback-count\",\"value\":\"0\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:unresolved-declared-dep-count\",\"value\":\"0\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-ring-buffer-overflows\",\"value\":\"0\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-events-dropped\",\"value\":\"0\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-uprobe-attach-failures\",\"value\":\"[]\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"waybill:trace-integrity-kprobe-attach-failures\",\"value\":\"[]\"}"
     },
     {
       "annotator": "Tool: waybill-0.10.0",
-      "annotationDate": "2026-12-05T23:05:18Z",
+      "annotationDate": "2026-12-06T13:06:27Z",
       "annotationType": "OTHER",
       "comment": "{\"schema\":\"waybill-annotation/v1\",\"field\":\"compositions\",\"value\":{\"complete_ecosystems\":[\"pypi\",\"npm\",\"golang\",\"cargo\",\"maven\"],\"target_aggregate\":\"incomplete_first_party_only\"}}"
     }
   ],
   "documentDescribes": [
-    "SPDXRef-DocumentRoot-KIORFIQJ7A4LQL4B"
+    "SPDXRef-DocumentRoot-W7TUPMROLYUVJDOR"
   ]
 }

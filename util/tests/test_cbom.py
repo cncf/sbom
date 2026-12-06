@@ -105,6 +105,22 @@ class CoverageTests(unittest.TestCase):
             self.assertTrue((target / "pyproject.toml").is_file())
             self.assertTrue((target / "pom.xml").is_file())
 
+    def test_language_index_preserves_sources_and_relevant_manifests(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            for name in ("nested/main.js", "nested/main.ts", "nested/package.json",
+                         "nested/main.go", "nested/main.cs", "nested/obj/generated.cs"):
+                path = source / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("source")
+            cbom.stage_language(source, root / "javascript", {"javascript", "typescript"}, {"package.json"})
+            self.assertEqual({str(p.relative_to(root / "javascript")) for p in (root / "javascript").rglob("*")
+                              if p.is_file()}, {"nested/main.js", "nested/main.ts", "nested/package.json"})
+            cbom.stage_language(source, root / "csharp", {"csharp"})
+            self.assertEqual({str(p.relative_to(root / "csharp")) for p in (root / "csharp").rglob("*")
+                              if p.is_file()}, {"nested/main.cs"})
+
     def test_typescript_only_uses_js_engine_but_reports_typescript(self):
         bom = cbom.merge([("javascript", document())], "o", "r", "v1", "b" * 40, "", ["typescript"])
         properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
@@ -295,6 +311,92 @@ class CoverageTests(unittest.TestCase):
                 patch.object(cbom.subprocess, "Popen", side_effect=start):
             with self.assertRaisesRegex(RuntimeError, "^java: scanner ran out of Java heap; raw logs withheld$"):
                 cbom.scan(Path("/source"), "java", "sha256:fixed", Path(work))
+
+    def test_partition_recovery_retains_graph_and_marks_unscanned_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            source.mkdir()
+            for name in ("ok.js", "bad.ts", "also.js"):
+                (source / name).write_text("source")
+
+            def scanner(staged, language, image_id, output, timeout):
+                names = {path.name for path in cbom.source_files(staged)}
+                if "bad.ts" in names:
+                    raise cbom.RecoverableScanError("parse failed")
+                return document()
+            with patch.object(cbom, "scan", side_effect=scanner):
+                parts, info = cbom.scan_partitions(source, "javascript", "image", root)
+            self.assertEqual(info["scanned"], 2)
+            self.assertEqual(info["unscanned"], 1)
+            self.assertEqual(info["languages"]["typescript"], {"scanned": 0, "unscanned": 1})
+            bom = cbom.merge(parts, "o", "r", "v1", "a" * 40, "", ["javascript", "typescript"],
+                             {"javascript": info})
+            props = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+            self.assertEqual(props["cncf:cbom:coverage"], "partial")
+            self.assertEqual(json.loads(props["cncf:cbom:scannedLanguages"]), ["javascript"])
+            self.assertEqual(json.loads(props["cncf:cbom:unscannedLanguages"]), ["typescript"])
+            self.assertEqual(len({c["bom-ref"] for c in bom["components"]}), 2)
+            refs = {c["bom-ref"] for c in bom["components"]}
+            root_deps = next(d for d in bom["dependencies"] if d["ref"] == "repository")
+            self.assertEqual(set(root_deps["dependsOn"]), refs)
+
+    def test_partition_recovery_is_bounded_and_unknown_errors_fail(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            source.mkdir()
+            for name in ("a.py", "b.py"):
+                (source / name).touch()
+            with patch.object(cbom, "scan", side_effect=RuntimeError("docker unavailable")):
+                with self.assertRaisesRegex(RuntimeError, "docker unavailable"):
+                    cbom.scan_partitions(source, "python", "image", root)
+            with patch.object(cbom, "scan", side_effect=cbom.RecoverableScanError("failed")), \
+                    patch.object(cbom, "RECOVERY_SCANS", 1):
+                with self.assertRaisesRegex(RuntimeError, "could not analyze any"):
+                    cbom.scan_partitions(source, "python", "image", root)
+            calls = []
+
+            def scanner(staged, language, image_id, output, timeout):
+                calls.append(timeout)
+                if len(calls) == 1:
+                    raise cbom.RecoverableScanError("failed")
+                return document()
+            with patch.object(cbom, "scan", side_effect=scanner), patch.object(cbom, "RECOVERY_SCANS", 2):
+                parts, info = cbom.scan_partitions(source, "python", "image", root)
+            self.assertEqual(len(parts), 1)
+            self.assertEqual((info["scanned"], info["unscanned"], info["attempts"]), (1, 1, 2))
+            self.assertTrue(all(0 < timeout <= 120 for timeout in calls))
+
+    def test_partial_partition_with_zero_assets_is_not_zero_findings(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "input"
+            source.mkdir()
+            (source / "bad.py").touch()
+            (source / "good.py").touch()
+            output, result = root / "cbom.json", root / "result.json"
+            args = ["generate-cbom.py", "--source", str(source), "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(output), "--result", str(result)]
+
+            def scanner(staged, language, image_id, output, timeout=600):
+                if any(path.name == "bad.py" for path in cbom.source_files(staged)):
+                    raise cbom.RecoverableScanError("python: parser failed")
+                value = document()
+                value["components"] = []
+                value["dependencies"] = [{"ref": "root", "dependsOn": []}]
+                return value
+
+            with patch("sys.argv", args), patch.object(cbom, "scan", side_effect=scanner), \
+                    patch.object(cbom, "validate"), \
+                    patch.object(cbom.subprocess, "check_output", return_value="sha256:test\n"), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cbom.main(), 0)
+            outcome = json.loads(result.read_text())
+            self.assertEqual(outcome["status"], "partial")
+            self.assertIsNone(outcome["zero_findings"])
+            self.assertEqual(outcome["partitioned_scans"]["python"]["unscanned"], 1)
+            self.assertEqual(outcome["partitioned_scans"]["python"]["reason"], "python: parser failed")
 
     def test_rust_index_excludes_upstream_execution_and_retains_nested_sources(self):
         with tempfile.TemporaryDirectory() as work:

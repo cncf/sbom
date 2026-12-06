@@ -579,9 +579,9 @@ scanner versions/image identity and coverage limitations.
 A mixed Go/Rust project scans both languages. A Go/C++ project yields a
 **partial** CBOM with C++ listed as unsupported.
 A C++-only project yields an **unsupported result, not an empty CBOM**.
-One failed scanner prevents publishing that release's merged CBOM; its successful
-SBOM is unaffected. A successful scan with zero findings is reported separately
-and does **not** prove that the project contains no cryptography.
+An unrecoverable scanner failure prevents publishing that release's merged CBOM;
+its successful SBOM is unaffected. A successful scan with zero findings is reported
+separately and does **not** prove that the project contains no cryptography.
 `source-only` means no detected unsupported source languages, not complete coverage.
 Unrecognised extensions and unsupported APIs may still be missed.
 Notebooks, Cython, Objective-C/C++, Groovy, Dart, Julia, Zig and several smaller
@@ -595,12 +595,23 @@ Scans exclude symlinks, test/vendor/build directories, `setup.py` and common tes
 The .NET `bin` and `obj` output directories are also excluded.
 Only recognised source files and selected package manifests are staged;
 repository scanner configuration files and `.git` are not mounted.
+JavaScript and C# scanners receive only their own source languages (and, for
+JavaScript, package manifests), rather than the entire mixed-language tree.
 No upstream build, install or test script is run. Containers receive no host
 tokens, cloud credentials, home directory or Docker socket, and have networking
 disabled, a read-only source/root filesystem, dropped capabilities, two CPUs,
 6 GiB memory and a ten-minute per-engine timeout. CBOMkit's Java heap is capped
 at 5 GiB for Python and 4 GiB for other languages rather than its upstream
 16 GiB default.
+On a timeout, out-of-memory error, scanner exit 1 or a reported JavaScript
+analyzer failure, Java, Python, JavaScript and C# scans retry in smaller isolated
+source partitions. Recovery is limited to 32 attempts and 15 minutes per engine,
+with a two-minute limit per partition. The CBOM is **partial** even if every
+partition succeeds: cross-file analysis and package metadata may be incomplete.
+`cncf:cbom:partitionedScans` records analyzed and unscanned file counts per
+language and the original failure; no successful partition means the release
+still fails. Worker-level timeouts may also interrupt recovery. Zero assets
+after a partitioned scan are not reported as a conclusive zero finding.
 Offline/source-only operation can reduce symbol resolution.
 Raw scanner logs are withheld because they may contain source literals.
 Raw key values are removed from related-material properties; documents containing

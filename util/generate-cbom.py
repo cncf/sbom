@@ -2,6 +2,7 @@
 """Generate a source-only CycloneDX CBOM with explicit language coverage."""
 
 import argparse
+from collections import Counter
 import copy
 import datetime
 import json
@@ -12,11 +13,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 
 ROOT = Path(__file__).resolve().parent
 IMAGE = "cncf-cbom:local"
+# shortcut: recovery can leave files unscanned; increase limits when runner capacity permits.
+RECOVERY_SECONDS = 900
+RECOVERY_SCANS = 32
 ENGINES = {
     "go": ("CBOMkit", "2.3.0"),
     "java": ("CBOMkit", "2.3.0"),
@@ -64,6 +69,10 @@ LIMITATIONS = (
 )
 
 
+class RecoverableScanError(RuntimeError):
+    pass
+
+
 def source_files(source):
     for directory, dirs, files in os.walk(source, followlinks=False):
         dirs[:] = sorted(d for d in dirs if d not in EXCLUDED
@@ -90,6 +99,16 @@ def inventory(source):
 def stage_source(source, destination):
     # Do not let scanner auto-configs or symlinks broaden the declared scan surface.
     for path in source_files(source):
+        target = destination / path.relative_to(source)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+
+
+def stage_language(source, destination, languages, manifests=()):
+    destination.mkdir()
+    for path in source_files(source):
+        if EXTENSIONS.get(path.suffix) not in languages and path.name not in manifests:
+            continue
         target = destination / path.relative_to(source)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
@@ -280,13 +299,13 @@ def validate(bom, schema_dir):
         raise ValueError("scanner output contains private key or secret material")
 
 
-def merge(documents, owner, repo, tag, commit, project, detected):
+def merge(documents, owner, repo, tag, commit, project, detected, recovery=None):
     """Keep each producer's graph intact, namespacing refs across producers."""
     root_ref = "repository"
     components, root_components, dependencies, tools, vulnerabilities = [], [], {}, [], []
     rust_diagnostics = {}
     rust_analyzed_files = None
-    for language, document in documents:
+    for index, (language, document) in enumerate(documents):
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
         document = copy.deepcopy(document)
@@ -304,7 +323,7 @@ def merge(documents, owner, repo, tag, commit, project, detected):
                     old = value["bom-ref"]
                     if old in mapping:
                         raise ValueError(f"{language}: duplicate producer bom-ref")
-                    mapping[old] = language + ":" + old
+                    mapping[old] = language + (f":part-{index}:" if recovery and language in recovery else ":") + old
                 for child in value.values():
                     find_refs(child)
             elif isinstance(value, list):
@@ -352,9 +371,14 @@ def merge(documents, owner, repo, tag, commit, project, detected):
                                        else [key]) if language in detected
                       and not (key == "rust" and rust_analyzed_files == 0)})
     unscanned = ["rust"] if "rust" in detected and rust_analyzed_files == 0 else []
+    if recovery:
+        unscanned.extend(language for info in recovery.values()
+                         for language, counts in info["languages"].items()
+                         if counts["scanned"] == 0 and language not in unscanned)
+        scanned = [language for language in scanned if language not in unscanned]
     unsupported = sorted(set(detected) - set(scanned) - set(unscanned))
     properties = {
-        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics else "source-only",
+        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics or recovery else "source-only",
         "cncf:cbom:detectedLanguages": json.dumps(detected),
         "cncf:cbom:scannedLanguages": json.dumps(scanned),
         "cncf:cbom:unsupportedLanguages": json.dumps(unsupported),
@@ -368,6 +392,8 @@ def merge(documents, owner, repo, tag, commit, project, detected):
         properties["cncf:cbom:rustAnalyzedFiles"] = str(rust_analyzed_files)
     if unscanned:
         properties["cncf:cbom:unscannedLanguages"] = json.dumps(unscanned)
+    if recovery:
+        properties["cncf:cbom:partitionedScans"] = json.dumps(recovery, sort_keys=True)
     component = {
         "type": "application", "bom-ref": root_ref, "name": f"{owner}/{repo}",
         "version": tag,
@@ -394,7 +420,7 @@ def merge(documents, owner, repo, tag, commit, project, detected):
     return bom
 
 
-def scan(source, language, image_id, output):
+def scan(source, language, image_id, output, timeout=600):
     command = [
         "docker", "run", "--rm", "--name", "cbom-" + uuid.uuid4().hex,
         "--network=none", "--read-only", "--cap-drop=ALL",
@@ -446,23 +472,28 @@ def scan(source, language, image_id, output):
     with tempfile.TemporaryFile() as logs:
         process = subprocess.Popen(command, stdout=logs, stderr=logs)
         try:
-            status = process.wait(timeout=600)
+            status = process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             subprocess.run(["docker", "rm", "-f", command[4]], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             process.wait()
-            raise RuntimeError(f"{language}: scan timed out after 600 seconds") from None
+            raise RecoverableScanError(f"{language}: scan timed out after {timeout} seconds") from None
         if language == "javascript":
             logs.seek(0)
             for line in logs:
                 if re.match(rb"(WARN: atom exited with status|atom reported a failure|"
                             rb"Unable to generate (reachables|usages) slice)", line):
-                    raise RuntimeError(f"{language}: source analyzer failed; raw logs withheld")
+                    raise RecoverableScanError(f"{language}: source analyzer failed; raw logs withheld")
         if status and language in ("go", "java", "python"):
             logs.seek(0)
             if any(b"java.lang.OutOfMemoryError" in line for line in logs):
-                raise RuntimeError(f"{language}: scanner ran out of Java heap; raw logs withheld")
+                raise RecoverableScanError(f"{language}: scanner ran out of Java heap; raw logs withheld")
+            logs.seek(0)
+            if language == "python" and any(b"com.sonar.sslr.api.RecognitionException" in line for line in logs):
+                raise RecoverableScanError("python: source parser failed; raw logs withheld")
     if status:
+        if status in (1, 137) and language in ("java", "python", "javascript", "csharp"):
+            raise RecoverableScanError(f"{language}: scanner exited {status}; raw logs withheld")
         raise RuntimeError(f"{language}: scanner exited {status}; raw logs withheld")
     path = output / ("rusi.json" if language == "rust" else "cbom.json")
     if not path.is_file():
@@ -471,7 +502,7 @@ def scan(source, language, image_id, output):
         for name, kind in (("reachables.json", list), ("usages.json", dict)):
             path_to_slice = output / name
             if not path_to_slice.is_file() or not isinstance(json.loads(path_to_slice.read_text()), kind):
-                raise RuntimeError(f"{language}: source analysis did not produce {name}")
+                raise RecoverableScanError(f"{language}: source analysis did not produce {name}")
     document = json.loads(path.read_text())
     if not isinstance(document, dict):
         raise ValueError(f"{language}: scanner output must be an object")
@@ -480,6 +511,55 @@ def scan(source, language, image_id, output):
     if language == "csharp":
         return dosai_evidence(document)
     return document
+
+
+def scan_partitions(source, language, image_id, directory):
+    """Retry a failed scan in bounded source partitions, retaining explicit coverage gaps."""
+    languages = {"javascript": {"javascript", "typescript"}, "java": {"java"},
+                 "python": {"python"}, "csharp": {"csharp"}}
+    files = [path for path in source_files(source) if EXTENSIONS.get(path.suffix) in languages[language]]
+    if not files:
+        raise RuntimeError(f"{language}: no source files available for recovery")
+    pending = [files]
+    documents = []
+    counts = Counter(EXTENSIONS[path.suffix] for path in files)
+    analyzed = Counter()
+    attempts = 0
+    deadline = time.monotonic() + RECOVERY_SECONDS
+    while pending and attempts < RECOVERY_SCANS and time.monotonic() < deadline:
+        batch = pending.pop()
+        attempts += 1
+        with tempfile.TemporaryDirectory(prefix="partition-", dir=directory) as work:
+            root = Path(work)
+            staged = root / "source"
+            staged.mkdir()
+            for path in batch:
+                target = staged / path.relative_to(source)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target)
+            if language in ("java", "python"):
+                index = root / "index"
+                stage_cbomkit(staged, index)
+                staged = index
+            output = root / "output"
+            output.mkdir()
+            timeout = max(1, min(120, int(deadline - time.monotonic())))
+            try:
+                documents.append((language, scan(staged, language, image_id, output, timeout=timeout)))
+                analyzed.update(EXTENSIONS[path.suffix] for path in batch)
+            except RecoverableScanError:
+                if len(batch) > 1:
+                    mid = len(batch) // 2
+                    pending.extend((batch[mid:], batch[:mid]))
+    if not documents:
+        raise RuntimeError(f"{language}: recovery could not analyze any source files "
+                           f"after {attempts} attempts ({len(files)} files unscanned)")
+    return documents, {
+        "scanned": sum(analyzed.values()), "unscanned": len(files) - sum(analyzed.values()),
+        "attempts": attempts,
+        "languages": {key: {"scanned": analyzed[key], "unscanned": count - analyzed[key]}
+                      for key, count in sorted(counts.items())},
+    }
 
 
 def main():
@@ -522,6 +602,7 @@ def main():
         image_id = subprocess.check_output(
             ["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"], text=True).strip()
         documents = []
+        recovery = {}
         with tempfile.TemporaryDirectory(prefix="cbom-") as work:
             staged = Path(work, "source")
             staged.mkdir()
@@ -531,14 +612,34 @@ def main():
             rust_source = Path(work, "rust-source")
             if "rust" in selected:
                 stage_rust(staged, rust_source)
+            javascript_source = Path(work, "javascript-source")
+            if "javascript" in selected:
+                stage_language(staged, javascript_source, {"javascript", "typescript"},
+                               {"package.json", "package-lock.json", "npm-shrinkwrap.json",
+                                "yarn.lock", "pnpm-lock.yaml"})
+            csharp_source = Path(work, "csharp-source")
+            if "csharp" in selected:
+                stage_language(staged, csharp_source, {"csharp"})
             for language in selected:
                 output = Path(work, language)
                 output.mkdir()
                 scan_source = (rust_source if language == "rust" else
-                               staged if language in ("javascript", "csharp") else cbomkit_source)
-                documents.append((language, scan(scan_source, language, image_id, output)))
+                               javascript_source if language == "javascript" else
+                               csharp_source if language == "csharp" else cbomkit_source)
+                try:
+                    documents.append((language, scan(scan_source, language, image_id, output)))
+                except RecoverableScanError as error:
+                    if language not in ("java", "python", "javascript", "csharp"):
+                        raise
+                    print(f"::warning::{error}; retrying source partitions", file=sys.stderr)
+                    parts, info = scan_partitions(staged, language, image_id, Path(work))
+                    documents.extend(parts)
+                    info["reason"] = str(error)
+                    recovery[language] = info
+                    print(f"::warning::{language}: partitioned scan analyzed {info['scanned']} files; "
+                          f"{info['unscanned']} files unscanned", file=sys.stderr)
         bom = merge(documents, args.owner, args.repo, args.tag, args.commit,
-                    args.project, detected)
+                    args.project, detected, recovery)
         bom["metadata"]["properties"].append({"name": "cncf:cbom:scannerImageID", "value": image_id})
         schema_dir = Path(os.environ.get("CBOM_SCHEMA_DIR", ROOT.parent / ".local/cbom/schema"))
         validate(bom, schema_dir)
@@ -549,8 +650,10 @@ def main():
                           if p["name"] == "cncf:cbom:unscannedLanguages"), [])
         if unscanned:
             result["unscanned_languages"] = unscanned
+        if recovery:
+            result["partitioned_scans"] = recovery
         result.update(status="partial" if coverage == "partial" else "generated",
-                      crypto_assets=count, zero_findings=None if not count and unscanned else count == 0)
+                      crypto_assets=count, zero_findings=None if not count and (unscanned or recovery) else count == 0)
         write_json(args.output, bom)
         return 0
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

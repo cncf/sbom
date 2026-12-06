@@ -2,6 +2,7 @@
 """Opt-in real scanner checks: provision util/cbom/setup.sh first."""
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -99,6 +100,26 @@ def main():
         assert result["unscanned_languages"] == ["rust"]
         assert json.loads(properties["cncf:cbom:scannedLanguages"]) == []
         assert json.loads(properties["cncf:cbom:rustDiagnosticCounts"])["parse"] >= 1
+        python_partial = directory / "python-partial"
+        shutil.copytree(FIXTURES / "python", python_partial)
+        (python_partial / "bad.py").write_text("def invalid(:\n")
+        bom, result = generate(python_partial, directory, "python-partial")
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        assert result["status"] == "partial" and properties["cncf:cbom:coverage"] == "partial"
+        assert result["partitioned_scans"]["python"]["unscanned"] == 1
+        assert result["partitioned_scans"]["python"]["scanned"] >= 1
+        check_positive(bom, result, "python")
+        js_partial = directory / "js-partial"
+        shutil.copytree(FIXTURES / "javascript", js_partial / "javascript")
+        shutil.copytree(FIXTURES / "typescript", js_partial / "typescript")
+        parts, info = cbom.scan_partitions(js_partial, "javascript", cbom.IMAGE, directory)
+        bom = cbom.merge(parts, "example", "fixture", "v1", "1" * 40, "",
+                         ["javascript", "typescript"], {"javascript": info})
+        cbom.validate(bom, Path(os.environ.get("CBOM_SCHEMA_DIR", cbom.ROOT.parent / ".local/cbom/schema")))
+        assert info["scanned"] == 2 and info["unscanned"] == 0
+        assets = [c for c in bom["components"] if c["type"] == "cryptographic-asset"]
+        locations = {o["location"] for c in assets for o in c.get("evidence", {}).get("occurrences", [])}
+        assert {"javascript/main.js", "typescript/main.ts"}.issubset(locations)
         csharp_canary = directory / "csharp-canary"
         csharp_canary.mkdir()
         cbom.scan((FIXTURES / "csharp").resolve(), "csharp", cbom.IMAGE, csharp_canary)

@@ -563,11 +563,13 @@ so Rusi is invoked directly rather than relaxing our no-build boundary.
 The pinned Rusi detects the tested SHA-256/SHA-512/AES-GCM calls but misses
 `Sha384::digest`, even in a file it successfully parses; language support is
 not a guarantee of every crypto API or algorithm.
-Rusi may report unanalysed macro bodies or unresolved module/import references,
+Rusi may report parse failures, unanalysed macro bodies or unresolved module/import references,
 including module-resolution warnings caused by the synthetic index. Such
 reports are retained as **partial**, with diagnostic-kind counts in metadata;
 raw messages are withheld because they may include source text. Unknown
 diagnostic kinds still fail the scan rather than silently publishing it.
+If no Rust files could be parsed, Rust is listed as unscanned (not scanned),
+and the partial result must not be interpreted as a crypto-free Rust scan.
 The outputs are merged into one document, with namespaced component references
 and preserved crypto properties, source evidence, dependency graphs and
 producer vulnerability findings.
@@ -597,7 +599,8 @@ No upstream build, install or test script is run. Containers receive no host
 tokens, cloud credentials, home directory or Docker socket, and have networking
 disabled, a read-only source/root filesystem, dropped capabilities, two CPUs,
 6 GiB memory and a ten-minute per-engine timeout. CBOMkit's Java heap is capped
-at 4 GiB rather than its upstream 16 GiB default.
+at 5 GiB for Python and 4 GiB for other languages rather than its upstream
+16 GiB default.
 Offline/source-only operation can reduce symbol resolution.
 Raw scanner logs are withheld because they may contain source literals.
 Raw key values are removed from related-material properties; documents containing
@@ -627,6 +630,8 @@ an existing SPDX SBOM does not suppress missing CBOM work, and vice versa.
 The CBOM matrix depends only on planning, not the SBOM matrix, and has its own
 worker artifacts and summary. Failures are nonzero and do not stop other releases.
 Unsupported repositories are reported again when selected, not marked complete.
+Partial CBOMs are uploaded and count as existing; after improving scanner
+coverage, use `force_regenerate=true` to replace them.
 
 Backfill without changing any existing SBOM:
 

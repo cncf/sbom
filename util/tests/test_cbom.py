@@ -162,6 +162,17 @@ class CoverageTests(unittest.TestCase):
                 Path(work, name).write_text(json.dumps(schema))
             cbom.validate(bom, Path(work))
 
+    def test_merge_retains_component_matching_producer_root(self):
+        value = document()
+        parent = value["metadata"]["component"]["bom-ref"]
+        value["components"].append({"type": "application", "name": "parent", "bom-ref": parent})
+        bom = cbom.merge([("javascript", value)], "o", "r", "v1", "a" * 40, "", ["javascript"])
+        self.assertIn("javascript:" + parent, [c["bom-ref"] for c in bom["components"]])
+        root = next(d for d in bom["dependencies"] if d["ref"] == "repository")
+        self.assertEqual(root["dependsOn"], ["javascript:" + parent])
+        producer = next(d for d in bom["dependencies"] if d["ref"] == "javascript:" + parent)
+        self.assertEqual(producer["dependsOn"], ["javascript:sha"])
+
     def test_unsupported_project_writes_status_not_fake_cbom(self):
         for extension in (".rb", ".c", ".cpp", ".h"):
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as work:
@@ -346,6 +357,19 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(json.loads(properties["cncf:cbom:rustDiagnosticCounts"]),
                          {"macro": 2, "module-resolution": 1, "import-resolution": 1})
         self.assertNotIn("private source literal", json.dumps(bom))
+        parse = copy.deepcopy(report)
+        parse["stats"] = {"file_count": 0, "crypto_library_count": 0,
+                          "crypto_component_count": 0, "crypto_material_count": 0}
+        parse["crypto"] = None
+        parse["diagnostics"] = [{"kind": "parse", "message": "private source literal"}]
+        bom = cbom.merge([("rust", cbom.rust_document(parse))],
+                         "o", "r", "v1", "a" * 40, "", ["rust"])
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        self.assertEqual(properties["cncf:cbom:coverage"], "partial")
+        self.assertEqual(json.loads(properties["cncf:cbom:scannedLanguages"]), [])
+        self.assertEqual(json.loads(properties["cncf:cbom:unscannedLanguages"]), ["rust"])
+        self.assertEqual(properties["cncf:cbom:rustAnalyzedFiles"], "0")
+        self.assertEqual(json.loads(properties["cncf:cbom:rustDiagnosticCounts"]), {"parse": 1})
         negative = copy.deepcopy(report)
         negative["crypto"] = None
         negative["stats"].update(crypto_library_count=0, crypto_component_count=0,

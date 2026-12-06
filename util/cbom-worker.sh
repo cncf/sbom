@@ -31,9 +31,9 @@ awk -v w="$WORKER" -v n="$WORKERS" 'NR % n == w' "$TMP/validated.jsonl" >"$TMP/s
 
 build_item() {
   local owner="$1" repo="$2" tag="$3" bucket="$4" prefix="$5" supplier="$6" commit version flat
-  # Resolve refs/tags explicitly: --branch alone also accepts branch names.
-  git -c credential.helper= clone --quiet --depth 1 --branch "$tag" \
-    "https://github.com/$owner/$repo.git" "$TMP/source" || return 1
+  git init --quiet "$TMP/source" || return 1
+  git -C "$TMP/source" -c credential.helper= fetch --quiet --depth 1 \
+    "https://github.com/$owner/$repo.git" "refs/tags/$tag:refs/tags/$tag" || return 1
   commit="$(git -C "$TMP/source" rev-parse --verify "refs/tags/${tag}^{commit}")" || return 1
   git -C "$TMP/source" checkout --quiet --detach "$commit" || return 1
   python3 "$SCRIPT_DIR/generate-cbom.py" --source "$TMP/source" --owner "$owner" --repo "$repo" \

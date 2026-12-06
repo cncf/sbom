@@ -135,15 +135,19 @@ def rust_document(report):
     """Translate producer evidence, without introducing local crypto detection rules."""
     if (not isinstance(report.get("tool"), dict) or report["tool"].get("version") != "4.4.0"
             or not isinstance(report.get("options"), dict) or report["options"].get("backend") != "stable"
-            or not isinstance(report.get("stats"), dict) or not report["stats"].get("file_count")):
+            or not isinstance(report.get("stats"), dict)
+            or type(report["stats"].get("file_count")) is not int
+            or report["stats"]["file_count"] < 0):
         raise ValueError("rust: invalid or empty source analysis report")
     diagnostics = report.get("diagnostics")
     if not isinstance(diagnostics, list) or any(
             not isinstance(item, dict) or item.get("kind") not in
-            ("macro", "module-resolution", "import-resolution") for item in diagnostics):
+            ("macro", "module-resolution", "import-resolution", "parse") for item in diagnostics):
         raise RuntimeError("rust: analyzer reported an unknown failure; raw diagnostics withheld")
+    if report["stats"]["file_count"] == 0 and not any(item["kind"] == "parse" for item in diagnostics):
+        raise ValueError("rust: empty source analysis without parse diagnostics")
     diagnostic_counts = {kind: sum(item["kind"] == kind for item in diagnostics)
-                         for kind in ("macro", "module-resolution", "import-resolution")
+                         for kind in ("macro", "module-resolution", "import-resolution", "parse")
                          if any(item["kind"] == kind for item in diagnostics)}
     crypto = report.get("crypto")
     if crypto is None and all(report["stats"].get(key) == 0 for key in (
@@ -183,7 +187,9 @@ def rust_document(report):
             components.append(component)
     return {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
             "metadata": {"properties": [{"name": "cncf:cbom:rustDiagnosticCounts",
-                                         "value": json.dumps(diagnostic_counts)}]},
+                                         "value": json.dumps(diagnostic_counts)},
+                                        {"name": "cncf:cbom:rustAnalyzedFiles",
+                                         "value": str(report["stats"]["file_count"])}]},
             "components": components}
 
 
@@ -279,6 +285,7 @@ def merge(documents, owner, repo, tag, commit, project, detected):
     root_ref = "repository"
     components, root_components, dependencies, tools, vulnerabilities = [], [], {}, [], []
     rust_diagnostics = {}
+    rust_analyzed_files = None
     for language, document in documents:
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
@@ -287,6 +294,8 @@ def merge(documents, owner, repo, tag, commit, project, detected):
             for prop in document.get("metadata", {}).get("properties", []):
                 if prop.get("name") == "cncf:cbom:rustDiagnosticCounts":
                     rust_diagnostics = json.loads(prop["value"])
+                elif prop.get("name") == "cncf:cbom:rustAnalyzedFiles":
+                    rust_analyzed_files = int(prop["value"])
         mapping = {}
 
         def find_refs(value):
@@ -306,7 +315,11 @@ def merge(documents, owner, repo, tag, commit, project, detected):
         find_refs(document.get("metadata", {}).get("component", {}).get("components", []))
         parent_ref = document.get("metadata", {}).get("component", {}).get("bom-ref")
         if parent_ref:
-            mapping[parent_ref] = root_ref
+            if parent_ref in mapping:
+                root = dependencies.setdefault(root_ref, {"ref": root_ref})
+                root["dependsOn"] = sorted(set(root.get("dependsOn", []) + [mapping[parent_ref]]))
+            else:
+                mapping[parent_ref] = root_ref
 
         def rewrite(value):
             if isinstance(value, str):
@@ -336,8 +349,10 @@ def merge(documents, owner, repo, tag, commit, project, detected):
             tools.append(tool)
     scanned = sorted({language for key, _ in documents
                       for language in (["javascript", "typescript"] if key == "javascript"
-                                       else [key]) if language in detected})
-    unsupported = sorted(set(detected) - set(scanned))
+                                       else [key]) if language in detected
+                      and not (key == "rust" and rust_analyzed_files == 0)})
+    unscanned = ["rust"] if "rust" in detected and rust_analyzed_files == 0 else []
+    unsupported = sorted(set(detected) - set(scanned) - set(unscanned))
     properties = {
         "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics else "source-only",
         "cncf:cbom:detectedLanguages": json.dumps(detected),
@@ -349,6 +364,10 @@ def merge(documents, owner, repo, tag, commit, project, detected):
     }
     if rust_diagnostics:
         properties["cncf:cbom:rustDiagnosticCounts"] = json.dumps(rust_diagnostics, sort_keys=True)
+    if rust_analyzed_files is not None:
+        properties["cncf:cbom:rustAnalyzedFiles"] = str(rust_analyzed_files)
+    if unscanned:
+        properties["cncf:cbom:unscannedLanguages"] = json.dumps(unscanned)
     component = {
         "type": "application", "bom-ref": root_ref, "name": f"{owner}/{repo}",
         "version": tag,
@@ -526,8 +545,12 @@ def main():
         count = crypto_asset_count(bom["components"] + [bom["metadata"]["component"]])
         coverage = next(p["value"] for p in bom["metadata"]["properties"]
                         if p["name"] == "cncf:cbom:coverage")
+        unscanned = next((json.loads(p["value"]) for p in bom["metadata"]["properties"]
+                          if p["name"] == "cncf:cbom:unscannedLanguages"), [])
+        if unscanned:
+            result["unscanned_languages"] = unscanned
         result.update(status="partial" if coverage == "partial" else "generated",
-                      crypto_assets=count, zero_findings=count == 0)
+                      crypto_assets=count, zero_findings=None if not count and unscanned else count == 0)
         write_json(args.output, bom)
         return 0
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

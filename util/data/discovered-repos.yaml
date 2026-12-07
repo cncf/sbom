@@ -20,7 +20,7 @@
 metadata:
   description: Additional subproject repositories discovered in CNCF project organizations. These repos have releases and contain supported package manifests (Go, Cargo, npm, pip, Maven, gem, Dockerfile, etc.).
   auto_generated: true
-  last_updated: "2026-11-30T04:33:10Z"
+  last_updated: "2026-12-07T04:33:37Z"
 repositories:
   - owner: aeraki-mesh
     repo: meta-protocol-proxy
@@ -4209,6 +4209,14 @@ repositories:
     parent_project: Flatcar Container Linux
     parent_repo: flatcar/Flatcar
   - owner: flatcar
+    repo: security-triage
+    name: security-triage
+    category: other
+    project_status: incubating
+    discovered_by: org-scan from flatcar/Flatcar
+    parent_project: Flatcar Container Linux
+    parent_repo: flatcar/Flatcar
+  - owner: flatcar
     repo: ue-rs
     name: ue-rs
     category: other
@@ -4251,6 +4259,14 @@ repositories:
   - owner: fluent
     repo: fluent-operator
     name: fluent-operator
+    category: observability
+    project_status: graduated
+    discovered_by: org-scan from fluent/fluentd
+    parent_project: Fluentd
+    parent_repo: fluent/fluentd
+  - owner: fluent
+    repo: fluent-plugin-rewrite-tag-filter
+    name: fluent-plugin-rewrite-tag-filter
     category: observability
     project_status: graduated
     discovered_by: org-scan from fluent/fluentd
@@ -5055,6 +5071,14 @@ repositories:
     parent_project: Interlink
     parent_repo: interlink-hq/interLink
   - owner: interlink-hq
+    repo: interlink-firecrest-plugin
+    name: interlink-firecrest-plugin
+    category: ml-platform
+    project_status: sandbox
+    discovered_by: org-scan from interlink-hq/interLink
+    parent_project: Interlink
+    parent_repo: interlink-hq/interLink
+  - owner: interlink-hq
     repo: interlink-helm-chart
     name: interlink-helm-chart
     category: ml-platform
@@ -5625,6 +5649,14 @@ repositories:
   - owner: kairos-io
     repo: provider-rke2
     name: provider-rke2
+    category: automation
+    project_status: sandbox
+    discovered_by: org-scan from kairos-io/kairos
+    parent_project: Kairos
+    parent_repo: kairos-io/kairos
+  - owner: kairos-io
+    repo: sengu
+    name: sengu
     category: automation
     project_status: sandbox
     discovered_by: org-scan from kairos-io/kairos
@@ -13039,6 +13071,14 @@ repositories:
     parent_project: OpenTelemetry
     parent_repo: open-telemetry/community
   - owner: open-telemetry
+    repo: opentelemetry-go-compile-contrib
+    name: opentelemetry-go-compile-contrib
+    category: observability
+    project_status: graduated
+    discovered_by: org-scan from open-telemetry/community
+    parent_project: OpenTelemetry
+    parent_repo: open-telemetry/community
+  - owner: open-telemetry
     repo: opentelemetry-go-compile-instrumentation
     name: opentelemetry-go-compile-instrumentation
     category: observability
@@ -14447,6 +14487,14 @@ repositories:
     parent_project: Oxia
     parent_repo: oxia-db/oxia
   - owner: oxia-db
+    repo: oxia-client-go
+    name: oxia-client-go
+    category: networking
+    project_status: sandbox
+    discovered_by: org-scan from oxia-db/oxia
+    parent_project: Oxia
+    parent_repo: oxia-db/oxia
+  - owner: oxia-db
     repo: oxia-client-node
     name: oxia-client-node
     category: networking
@@ -14953,6 +15001,14 @@ repositories:
   - owner: project-hami
     repo: ascend-device-plugin
     name: ascend-device-plugin
+    category: orchestration
+    project_status: incubating
+    discovered_by: org-scan from Project-HAMi/HAMi
+    parent_project: HAMi
+    parent_repo: Project-HAMi/HAMi
+  - owner: project-hami
+    repo: dra-lib
+    name: dra-lib
     category: orchestration
     project_status: incubating
     discovered_by: org-scan from Project-HAMi/HAMi
@@ -15841,6 +15897,14 @@ repositories:
     parent_project: Spiderpool
     parent_repo: spidernet-io/spiderpool
   - owner: spidernet-io
+    repo: cilium-egressgateway-ha
+    name: cilium-egressgateway-ha
+    category: networking
+    project_status: sandbox
+    discovered_by: org-scan from spidernet-io/spiderpool
+    parent_project: Spiderpool
+    parent_repo: spidernet-io/spiderpool
+  - owner: spidernet-io
     repo: cni-plugins
     name: cni-plugins
     category: networking
@@ -16587,6 +16651,14 @@ repositories:
   - owner: tikv
     repo: pd
     name: pd
+    category: storage
+    project_status: graduated
+    discovered_by: org-scan from tikv/tikv
+    parent_project: TiKV
+    parent_repo: tikv/tikv
+  - owner: tikv
+    repo: protobuf-build
+    name: protobuf-build
     category: storage
     project_status: graduated
     discovered_by: org-scan from tikv/tikv

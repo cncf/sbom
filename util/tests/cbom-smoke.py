@@ -110,6 +110,15 @@ def main():
         assert properties["cncf:cbom:shellUnresolvedCommands"] == "2"
         assert json.loads(properties["cncf:cbom:shellUnresolvedCategories"]) == {
             "openssl": 1, "other-crypto-tool": 1}
+        (shell_partial / "main.sh").write_text("sha256sum input\n")
+        (shell_partial / "invalid.sh").write_text("if then\n")
+        bom, result = generate(shell_partial, directory, "shell-parse-partial")
+        assert result["status"] == "partial" and result["shell_files"] == {"scanned": 1, "parse-error": 1}
+        assert any(c["name"] == "SHA-256" for c in bom["components"])
+        assert "invalid.sh" not in json.dumps(bom)
+        (shell_partial / "main.sh").write_text("echo clean\n")
+        _, result = generate(shell_partial, directory, "shell-parse-zero")
+        assert result["status"] == "partial" and result["zero_findings"] is None
         shell_keygen = directory / "shell-keygen"
         shell_keygen.mkdir()
         (shell_keygen / "main.sh").write_text(

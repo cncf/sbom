@@ -590,8 +590,10 @@ identities or other scalar conflicts fail validation instead of discarding data.
 Metadata records detected/scanned/unsupported languages, the exact commit,
 scanner versions/image identity and coverage limitations.
 Shell metadata also records counts of unresolved command categories without source text
-or paths. Literal OpenSSL RSA key-generation requests are inventoried; base64 encoding
-alone is not cryptography.
+or paths. If shfmt cannot parse some files, `cncf:cbom:shellFileCounts` records
+parsed and unparsed counts and coverage is partial; if no files parse, the scan
+fails. Parser execution errors and timeouts also remain failures. Literal OpenSSL
+RSA key-generation requests are inventoried; base64 encoding alone is not cryptography.
 
 A mixed Go/Rust or Go/C++ project scans both languages.
 If no recognised source files are found, or a chart repository's only recognised

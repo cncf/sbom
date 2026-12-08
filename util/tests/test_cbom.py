@@ -24,6 +24,7 @@ def load(name, path):
 
 cbom = load("cbom", UTIL / "generate-cbom.py")
 summary = load("cbom_summary", UTIL / "cbom/summary.py")
+shell = load("shell_cbom", UTIL / "cbom/shell-cbom.py")
 
 
 def document():
@@ -41,6 +42,20 @@ def document():
 
 
 class CoverageTests(unittest.TestCase):
+    def test_shell_parser_failures_and_timeouts_are_not_parse_errors(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "main.sh").write_text("echo hello\n")
+            for response in (Mock(returncode=1, stderr=b"internal parser error", stdout=b""),
+                             Mock(returncode=2, stderr=b"1:1: internal failure", stdout=b"")):
+                with patch.object(shell, "ROOT", root), patch.object(shell.subprocess, "run", return_value=response):
+                    with self.assertRaisesRegex(RuntimeError, "shell: parser failed"):
+                        shell.main()
+            with patch.object(shell, "ROOT", root), patch.object(
+                    shell.subprocess, "run", side_effect=subprocess.TimeoutExpired("shfmt", 30)):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    shell.main()
+
     def test_every_registered_source_extension_is_discovered(self):
         for extension, language in cbom.EXTENSIONS.items():
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as work:
@@ -91,6 +106,7 @@ class CoverageTests(unittest.TestCase):
         source["metadata"]["properties"] = [
             {"name": "cncf:cbom:shellUnresolvedCommands", "value": "2"},
             {"name": "cncf:cbom:shellUnresolvedCategories", "value": '{"source": 2}'},
+            {"name": "cncf:cbom:shellFileCounts", "value": '{"scanned": 1, "parse-error": 0}'},
         ]
         bom = cbom.merge([("shell", source)], "org", "repo", "v1", "a" * 40, "", ["shell"])
         properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
@@ -99,6 +115,21 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(json.loads(properties["cncf:cbom:shellUnresolvedCategories"]), {"source": 2})
         self.assertEqual({tool["name"] for tool in bom["metadata"]["tools"]["components"]},
                          {"cncf-shell-cbom", "shfmt"})
+
+    def test_shell_parse_gaps_force_partial_and_validate_counts(self):
+        source = document()
+        source["metadata"]["properties"] = [
+            {"name": "cncf:cbom:shellUnresolvedCommands", "value": "0"},
+            {"name": "cncf:cbom:shellUnresolvedCategories", "value": "{}"},
+            {"name": "cncf:cbom:shellFileCounts", "value": '{"scanned": 1, "parse-error": 1}'},
+        ]
+        bom = cbom.merge([("shell", source)], "org", "repo", "v1", "a" * 40, "", ["shell"])
+        props = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        self.assertEqual(props["cncf:cbom:coverage"], "partial")
+        self.assertEqual(json.loads(props["cncf:cbom:shellFileCounts"]), {"scanned": 1, "parse-error": 1})
+        source["metadata"]["properties"][-1]["value"] = '{"scanned": 0, "parse-error": 1}'
+        with self.assertRaisesRegex(ValueError, "shell: invalid file counts"):
+            cbom.merge([("shell", source)], "org", "repo", "v1", "a" * 40, "", ["shell"])
 
     def test_notebooks_extract_python_code_without_outputs_and_keep_coverage_partial(self):
         with tempfile.TemporaryDirectory() as work:

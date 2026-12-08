@@ -46,6 +46,7 @@ def calls(node):
 def main():
     assets = {}
     unresolved = Counter()
+    file_counts = {"scanned": 0, "parse-error": 0}
     for directory, _, filenames in os.walk(ROOT, followlinks=False):
         for filename in sorted(filenames):
             path = Path(directory, filename)
@@ -56,8 +57,14 @@ def main():
             source = path.read_bytes()
             parsed = subprocess.run(
                 ["/usr/local/bin/shfmt", "-ln", "bash", "--to-json"], input=source,
-                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, check=True)
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+            if parsed.returncode:
+                if parsed.returncode == 1 and re.match(rb"^\d+:\d+: ", parsed.stderr):
+                    file_counts["parse-error"] += 1
+                    continue
+                raise RuntimeError("shell: parser failed")
             tree = json.loads(parsed.stdout)
+            file_counts["scanned"] += 1
             for call in calls(tree):
                 args = [literal(word) for word in call.get("Args", [])]
                 if not args:
@@ -113,6 +120,8 @@ def main():
                     key = (algorithm, primitive)
                     location = f"{path.relative_to(ROOT)}:{call['Pos']['Line']}"
                     assets.setdefault(key, set()).add(location)
+    if not file_counts["scanned"]:
+        raise RuntimeError("shell: no source files could be parsed")
     components = [{
         "type": "cryptographic-asset", "bom-ref": "algorithm/" + name, "name": name,
         "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": primitive}},
@@ -123,6 +132,7 @@ def main():
         "metadata": {"properties": [
             {"name": "cncf:cbom:shellUnresolvedCommands", "value": str(sum(unresolved.values()))},
             {"name": "cncf:cbom:shellUnresolvedCategories", "value": json.dumps(unresolved, sort_keys=True)},
+            {"name": "cncf:cbom:shellFileCounts", "value": json.dumps(file_counts, sort_keys=True)},
         ]},
         "components": components,
     }

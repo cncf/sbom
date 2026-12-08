@@ -527,6 +527,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     components, root_components, dependencies, tools, vulnerabilities = [], [], {}, [], []
     rust_diagnostics = {}
     shell_unresolved = 0
+    shell_counts = None
     rust_analyzed_files = None
     powershell_counts = None
     swift_counts = None
@@ -549,11 +550,16 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
             props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
             shell_unresolved = int(props["cncf:cbom:shellUnresolvedCommands"])
             shell_categories = json.loads(props["cncf:cbom:shellUnresolvedCategories"])
+            shell_counts = json.loads(props["cncf:cbom:shellFileCounts"])
             if (not isinstance(shell_categories, dict) or any(
                     key not in {"dynamic-command", "source", "eval", "openssl", "other-crypto-tool"}
                     or type(value) is not int or value < 0 for key, value in shell_categories.items())
                     or sum(shell_categories.values()) != shell_unresolved):
                 raise ValueError("shell: invalid unresolved-command counts")
+            if (not isinstance(shell_counts, dict) or set(shell_counts) != {"scanned", "parse-error"}
+                    or any(type(value) is not int or value < 0 for value in shell_counts.values())
+                    or not shell_counts["scanned"]):
+                raise ValueError("shell: invalid file counts")
         if language == "c":
             props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
             if "cncf:cbom:zagwareCFileCounts" in props:
@@ -668,7 +674,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         scanned = [language for language in scanned if language not in unscanned]
     unsupported = sorted(set(detected) - set(scanned) - set(unscanned))
     properties = {
-        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics or recovery or shell_unresolved or zagware_c_counts else "source-only",
+        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics or recovery or shell_unresolved or (shell_counts and shell_counts["parse-error"]) or zagware_c_counts else "source-only",
         "cncf:cbom:detectedLanguages": json.dumps(detected),
         "cncf:cbom:scannedLanguages": json.dumps(scanned),
         "cncf:cbom:unsupportedLanguages": json.dumps(unsupported),
@@ -681,6 +687,8 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     if shell_unresolved:
         properties["cncf:cbom:shellUnresolvedCommands"] = str(shell_unresolved)
         properties["cncf:cbom:shellUnresolvedCategories"] = json.dumps(shell_categories, sort_keys=True)
+    if shell_counts is not None:
+        properties["cncf:cbom:shellFileCounts"] = json.dumps(shell_counts, sort_keys=True)
     if rust_analyzed_files is not None:
         properties["cncf:cbom:rustAnalyzedFiles"] = str(rust_analyzed_files)
     if powershell_counts is not None:
@@ -1097,6 +1105,10 @@ def main():
             result["unscanned_languages"] = unscanned
         if recovery:
             result["partitioned_scans"] = recovery
+        shell_counts = next((json.loads(p["value"]) for p in bom["metadata"]["properties"]
+                             if p["name"] == "cncf:cbom:shellFileCounts"), None)
+        if shell_counts is not None:
+            result["shell_files"] = shell_counts
         zagware_c_counts = next((json.loads(p["value"]) for p in bom["metadata"]["properties"]
                                  if p["name"] == "cncf:cbom:zagwareCFileCounts"), None)
         if zagware_c_counts:

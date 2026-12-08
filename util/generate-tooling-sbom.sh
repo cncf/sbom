@@ -270,16 +270,32 @@ generate_ci_sbom() {
   jq -n --arg source "$root_spdx" --arg target "SPDXRef-Package-Waybill" \
     '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
 
-  local cbomkit_image cdxgen_url
+  local cbomkit_image cdxgen_url zagware_url go_url shfmt_url powershell_url
   cbomkit_image="$(sed -n 's/^FROM \(ghcr.io\/cbomkit\/cbomkit-action@[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   cdxgen_url="$(sed -n 's/.*\(https:\/\/github.com\/cdxgen\/cdxgen\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  zagware_url="$(sed -n 's/.*\(https:\/\/codeload.github.com\/zagware\/zagware-scanner\/tar.gz\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  go_url="$(sed -n 's/.*\(https:\/\/go.dev\/dl\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  shfmt_url="$(sed -n 's/.*\(https:\/\/github.com\/mvdan\/sh\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  powershell_url="$(sed -n 's/.*\(https:\/\/github.com\/PowerShell\/PowerShell\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   package_json "SPDXRef-Package-CBOMkit" "CBOMkit-action" "${cbomkit_image##*@}" \
     "https://${cbomkit_image}" "Organization: PQCA" "https://github.com/cbomkit/cbomkit-action" \
     "APPLICATION" >> "$packages_file"
   package_json "SPDXRef-Package-cdxgen" "cdxgen" "$(cut -d/ -f8 <<<"$cdxgen_url")" \
     "$cdxgen_url" "Organization: cdxgen" "https://github.com/cdxgen/cdxgen" \
     "APPLICATION" >> "$packages_file"
-  for spdx_ref in SPDXRef-Package-CBOMkit SPDXRef-Package-cdxgen; do
+  package_json "SPDXRef-Package-Zagware" "zagware-scanner" "${zagware_url##*/}" \
+    "$zagware_url" "Organization: Zagware" "https://github.com/zagware/zagware-scanner" \
+    "APPLICATION" >> "$packages_file"
+  package_json "SPDXRef-Package-Go" "Go toolchain" "$(basename "$go_url" | cut -d. -f1-3)" \
+    "$go_url" "Organization: The Go Authors" "https://go.dev/" \
+    "APPLICATION" >> "$packages_file"
+  package_json "SPDXRef-Package-shfmt" "shfmt" "$(cut -d/ -f8 <<<"$shfmt_url")" \
+    "$shfmt_url" "NOASSERTION" "https://github.com/mvdan/sh" \
+    "APPLICATION" >> "$packages_file"
+  package_json "SPDXRef-Package-PowerShell" "PowerShell" "$(cut -d/ -f8 <<<"$powershell_url")" \
+    "$powershell_url" "Organization: Microsoft" "https://github.com/PowerShell/PowerShell" \
+    "APPLICATION" >> "$packages_file"
+  for spdx_ref in SPDXRef-Package-CBOMkit SPDXRef-Package-cdxgen SPDXRef-Package-Zagware SPDXRef-Package-Go SPDXRef-Package-shfmt SPDXRef-Package-PowerShell; do
     jq -n --arg source "$root_spdx" --arg target "$spdx_ref" \
       '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
   done

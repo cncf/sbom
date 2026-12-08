@@ -7,7 +7,7 @@ trap 'echo "FAILED line $LINENO: $BASH_COMMAND" >&2' ERR
 export S3_ENDPOINT=https://example.invalid S3_REGION=test CBOM_RESULT_FILE="$TMP/result.json"
 export CALLS="$TMP/calls" ROOT MODE=success
 : >"$CALLS"
-for repo in broken unsupported good; do
+for repo in broken unsupported skipped good; do
   jq -nc --arg repo "$repo" '{owner:"example",repo:$repo,tag:"v1.0.0",bucket:"projects",key_prefix:("parent/"+$repo+"/"),supplier:"Parent"}'
 done >"$TMP/plan.jsonl"
 git() {
@@ -38,6 +38,7 @@ python3() {
   echo "$repo" >>"$CALLS"
   case "$repo" in
     unsupported) echo '{"status":"unsupported","uploaded":0}' >"$result" ;;
+    skipped) echo '{"status":"skipped","uploaded":0,"reason":"no recognized source files"}' >"$result" ;;
     broken) echo '{"status":"failed","uploaded":0}' >"$result"; return 1 ;;
     *) echo '{"status":"partial","uploaded":0,"crypto_assets":0,"zero_findings":true}' >"$result"
        echo '{"bomFormat":"CycloneDX"}' >"$output" ;;
@@ -51,7 +52,7 @@ export -f git python3 aws
 if bash "$ROOT/util/cbom-worker.sh" "$TMP/plan.jsonl" 0 1 >"$TMP/log" 2>&1; then
   echo "Expected failing scanner to fail worker"; exit 1
 fi
-jq -e '.uploaded == 1 and .failed == ["example/broken@v1.0.0"] and .unsupported == ["example/unsupported@v1.0.0"] and .partial == ["example/good@v1.0.0"] and (.zero_findings|length)==1' "$CBOM_RESULT_FILE"
+jq -e '.uploaded == 1 and .failed == ["example/broken@v1.0.0"] and .unsupported == ["example/unsupported@v1.0.0"] and .skipped == ["example/skipped@v1.0.0"] and .partial == ["example/good@v1.0.0"] and (.zero_findings|length)==1' "$CBOM_RESULT_FILE"
 grep -q 'parent/good/1.0.0/parent_good_1_0_0_cbom.json' "$CALLS"
 ! grep -q '_spdx.json' "$CALLS"
 [[ "$(grep -c '^s3api put-object ' "$CALLS")" -eq 1 ]]
@@ -62,7 +63,7 @@ grep -q 'refs/tags/v1.0.0:refs/tags/v1.0.0' "$CALLS"
 for worker in 0 1; do
   CBOM_RESULT_FILE="$TMP/shard-$worker.json" bash "$ROOT/util/cbom-worker.sh" "$TMP/plan.jsonl" "$worker" 2 >"$TMP/log" 2>&1 || true
 done
-[[ "$(grep -cE '^(good|unsupported|broken)$' "$CALLS")" -eq 3 ]]
+[[ "$(grep -cE '^(good|unsupported|skipped|broken)$' "$CALLS")" -eq 4 ]]
 jq -c 'select(.repo=="good")' "$TMP/plan.jsonl" >"$TMP/good.jsonl"
 MODE=upload-fail
 if bash "$ROOT/util/cbom-worker.sh" "$TMP/good.jsonl" 0 1 >"$TMP/log" 2>&1; then

@@ -13,7 +13,8 @@ from test_cbom import UTIL, cbom
 
 
 FIXTURES = UTIL / "tests/data/cbom"
-LANGUAGES = ("go", "java", "python", "javascript", "typescript", "rust", "csharp")
+LANGUAGES = ("go", "java", "python", "javascript", "typescript", "rust", "csharp",
+             "c", "cpp", "objcxx", "kotlin", "shell", "ruby", "php")
 NEGATIVE_SOURCES = {
     "go/main.go": 'package main\nfunc main() { println("hello") }\n',
     "go/go.mod": "module example.org/negative\n\ngo 1.24.0\n",
@@ -26,6 +27,13 @@ NEGATIVE_SOURCES = {
     "rust/nested/src/main.rs": 'fn main() { println!("nested"); }\n',
     "csharp/Example.cs": 'public class Example { public string Hello() { return "hello"; } }\n',
     "csharp/nested/Example.cs": 'namespace Nested { public class Example { public string Hello() { return "hello"; } } }\n',
+    "c/main.c": 'int main(void) { return 0; }\n',
+    "cpp/main.cpp": 'int main() { return 0; }\n',
+    "objcxx/main.mm": 'int main() { return 0; }\n',
+    "kotlin/Main.kt": 'fun main() { println("hello") }\n',
+    "shell/main.sh": '#!/bin/sh\necho "" \'\' "openssl dgst -sha256"\n',
+    "ruby/main.rb": 'puts "hello"\n',
+    "php/main.php": '<?php echo "hello";\n',
 }
 
 
@@ -45,7 +53,7 @@ def check_positive(bom, result, name):
     assert result["status"] in ("generated", "partial"), (name, result)
     assets = [c for c in bom["components"] if c["type"] == "cryptographic-asset"]
     hashes = [c for c in assets if c["cryptoProperties"].get("oid") == "2.16.840.1.101.3.4.2.1"
-              or (name == "rust" and c["name"] == "SHA-256")
+              or c["name"] == "SHA-256"
               or (name == "csharp" and c["name"] == "SHA-2")]
     assert hashes, (name, "missing expected SHA-256")
     assert any(c.get("evidence", {}).get("occurrences") for c in hashes), (name, "missing evidence")
@@ -71,6 +79,116 @@ def main():
             bom, result = generate(FIXTURES / language, directory, language)
             check_positive(bom, result, language)
             print(f"{language}: SHA-256, AES and source evidence found", flush=True)
+        shell_partial = directory / "shell-partial"
+        shell_partial.mkdir()
+        (shell_partial / "main.sh").write_text('openssl dgst "$algorithm" input\ngpg --encrypt input\n')
+        bom, result = generate(shell_partial, directory, "shell-partial")
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        assert result["status"] == "partial" and result["zero_findings"] is None
+        assert properties["cncf:cbom:shellUnresolvedCommands"] == "2"
+        assert json.loads(properties["cncf:cbom:shellUnresolvedCategories"]) == {
+            "openssl": 1, "other-crypto-tool": 1}
+        shell_keygen = directory / "shell-keygen"
+        shell_keygen.mkdir()
+        (shell_keygen / "main.sh").write_text(
+            "openssl req -newkey rsa:2048 -out req.pem\n"
+            "openssl genpkey -algorithm RSA -out key.pem\n"
+            "openssl base64 -in input\n"
+            "echo 'openssl req -newkey rsa:4096'\n")
+        bom, result = generate(shell_keygen, directory, "shell-keygen")
+        assert result["status"] == "partial" and result["crypto_assets"] == 2
+        assert {c["name"] for c in bom["components"]} == {"RSA", "RSA-2048"}
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        assert json.loads(properties["cncf:cbom:shellUnresolvedCategories"]) == {"openssl": 2}
+        notebook = directory / "notebook"
+        notebook.mkdir()
+        (notebook / "example.ipynb").write_text(json.dumps({
+            "metadata": {"language_info": {"name": "python"}},
+            "cells": [
+                {"cell_type": "code", "source": (FIXTURES / "python/main.py").read_text(),
+                 "outputs": [{"text": "PRIVATE_NOTEBOOK_OUTPUT"}]},
+                {"cell_type": "code", "source": "%run other.ipynb"},
+                {"cell_type": "code", "source": "!pip install example\n" +
+                 (FIXTURES / "python/main.py").read_text()},
+            ],
+        }))
+        bom, result = generate(notebook, directory, "notebook")
+        check_positive(bom, result, "notebook")
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["jupyter"]
+        assert result["notebook_cells"] == {"scanned-cells": 2, "unsupported-syntax": 1,
+                                            "shell-escape-cells": 1, "shell-escape-lines": 1}
+        assert "PRIVATE_NOTEBOOK_OUTPUT" not in json.dumps(bom)
+        assert any(o["location"] == "example.ipynb#cell-1" for c in bom["components"]
+                   for o in c.get("evidence", {}).get("occurrences", []))
+        cuda = directory / "cuda"
+        cuda.mkdir()
+        (cuda / "main.cu").write_text(
+            "#include <openssl/evp.h>\nvoid example(void) { EVP_sha256(); EVP_aes_128_gcm(); }\n")
+        bom, result = generate(cuda, directory, "cuda")
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["cuda"]
+        check_positive(bom, result, "cuda")
+        assert any(o["location"] == "main.cu" for c in bom["components"]
+                   for o in c.get("evidence", {}).get("occurrences", []))
+        (cuda / "main.cu").write_text("int main() { return 0; }\n")
+        bom, result = generate(cuda, directory, "cuda-negative")
+        assert result["status"] == "partial" and result["crypto_assets"] == 0
+        assert result["zero_findings"] is None
+        powershell = directory / "powershell"
+        powershell.mkdir()
+        (powershell / "main.ps1").write_text(
+            "Get-FileHash -Algorithm SHA256 input\n"
+            "Get-FileHash -Alg MD5 input\n"
+            "Get-FileHash @options\n"
+            "[System.Security.Cryptography.SHA256]::Create('name')\n"
+            "[System.Security.Cryptography.Aes]::Create()\n"
+            "Write-Output 'Get-FileHash -Algorithm SHA1'\n")
+        bom, result = generate(powershell, directory, "powershell")
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["powershell"]
+        check_positive(bom, result, "powershell")
+        assert {c["name"] for c in bom["components"]} == {"SHA-256", "AES", "MD5"}
+        (powershell / "main.ps1").write_text(
+            "Write-Output 'Get-FileHash -Algorithm SHA256'\n"
+            "Get-FileHash @options\n"
+            "[System.Security.Cryptography.SHA256]::Create('name')\n")
+        bom, result = generate(powershell, directory, "powershell-negative")
+        assert result["status"] == "partial" and result["zero_findings"] is None
+        assert result["crypto_assets"] == 0
+        (powershell / "main.ps1").write_text("if (\n")
+        bom, result = generate(powershell, directory, "powershell-invalid")
+        counts = next(p["value"] for p in bom["metadata"]["properties"]
+                      if p["name"] == "cncf:cbom:powershellFileCounts")
+        assert json.loads(counts) == {"scanned": 0, "parse-error": 1, "too-large": 0}
+        assert result["status"] == "partial" and result["zero_findings"] is None
+        objc = directory / "objc"
+        objc.mkdir()
+        (objc / "main.m").write_text(
+            "#include <openssl/evp.h>\nvoid example(void) { EVP_sha256(); EVP_aes_128_gcm(); }\n")
+        bom, result = generate(objc, directory, "objc")
+        assert result["status"] == "partial"
+        assert result["unsupported_languages"] == ["objective-c/matlab"]
+        check_positive(bom, result, "objc")
+        shell_invalid = directory / "shell-invalid"
+        shell_invalid.mkdir()
+        (shell_invalid / "main.sh").write_text("if then\n")
+        output = directory / "shell-invalid-output"
+        output.mkdir()
+        try:
+            cbom.scan(shell_invalid.resolve(), "shell", cbom.IMAGE, output)
+            raise AssertionError("invalid shell source accepted")
+        except RuntimeError as error:
+            assert "shell: scanner exited" in str(error)
+        go_parts, go_info = cbom.scan_partitions(FIXTURES / "go", "go", cbom.IMAGE, directory)
+        go_bom = cbom.merge(go_parts, "example", "fixture", "v1", "1" * 40, "",
+                             ["go"], {"go": go_info})
+        cbom.validate(go_bom, Path(os.environ.get("CBOM_SCHEMA_DIR", cbom.ROOT.parent / ".local/cbom/schema")))
+        assert go_info["scanned"] > 0 and go_info["unscanned"] == 0
+        check_positive(go_bom, {"status": "partial", "zero_findings": False}, "go")
+        go_fallback = directory / "go-fallback"
+        go_fallback.mkdir()
+        doc = cbom.scan((FIXTURES / "go").resolve(), "go-zagware", cbom.IMAGE, go_fallback)
+        bom = cbom.merge([("go-zagware", doc)], "example", "fixture", "v1", "1" * 40, "", ["go"])
+        cbom.validate(bom, Path(os.environ.get("CBOM_SCHEMA_DIR", cbom.ROOT.parent / ".local/cbom/schema")))
+        check_positive(bom, {"status": "generated", "zero_findings": False}, "go")
         canary = directory / "lifecycle-canary"
         canary.mkdir()
         cbom.scan((FIXTURES / "javascript").resolve(), "javascript", cbom.IMAGE, canary)
@@ -127,10 +245,10 @@ def main():
 
         mixed = directory / "mixed"
         shutil.copytree(FIXTURES, mixed)
-        (mixed / "unsupported.rb").write_text('puts "hello"\n')
+        (mixed / "unsupported.lua").write_text('print("hello")\n')
         bom, result = generate(mixed, directory, "mixed")
         check_positive(bom, result, "mixed")
-        assert result["status"] == "partial" and result["unsupported_languages"] == ["ruby"]
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["lua"]
         refs = {c["bom-ref"] for c in bom["components"]}
         assert any(ref.startswith("javascript:") for ref in refs)
         assert any(ref.startswith("python:") for ref in refs)
@@ -146,7 +264,7 @@ def main():
         js_assets = [c for c in bom["components"] if c["bom-ref"].startswith("javascript:")]
         locations = {o["location"] for c in js_assets for o in c.get("evidence", {}).get("occurrences", [])}
         assert {"javascript/main.js", "typescript/main.ts"}.issubset(locations)
-        print("mixed languages and nested Go/Rust sources retained; Ruby marked unsupported", flush=True)
+        print("mixed languages and nested Go/Rust sources retained; Lua marked unsupported", flush=True)
 
         negatives = directory / "negative"
         shutil.copytree(FIXTURES, negatives)
@@ -160,7 +278,7 @@ def main():
             print(f"{language}: crypto-free fixture reports zero findings", flush=True)
         unsupported = directory / "unsupported"
         unsupported.mkdir()
-        (unsupported / "main.rb").write_text('puts "hello"\n')
+        (unsupported / "main.lua").write_text('print("hello")\n')
         bom, result = generate(unsupported, directory, "unsupported")
         assert bom is None and result["status"] == "unsupported"
         print("negative and unsupported fixtures: distinct outcomes", flush=True)

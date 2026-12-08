@@ -86,6 +86,63 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(bom["metadata"]["component"]["version"], "v1.0")
         self.assertEqual(properties["cncf:cbom:commit"], "a" * 40)
 
+    def test_shell_unresolved_commands_preserve_partial_coverage_and_provenance(self):
+        source = document()
+        source["metadata"]["properties"] = [
+            {"name": "cncf:cbom:shellUnresolvedCommands", "value": "2"},
+            {"name": "cncf:cbom:shellUnresolvedCategories", "value": '{"source": 2}'},
+        ]
+        bom = cbom.merge([("shell", source)], "org", "repo", "v1", "a" * 40, "", ["shell"])
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        self.assertEqual(properties["cncf:cbom:coverage"], "partial")
+        self.assertEqual(properties["cncf:cbom:shellUnresolvedCommands"], "2")
+        self.assertEqual(json.loads(properties["cncf:cbom:shellUnresolvedCategories"]), {"source": 2})
+        self.assertEqual({tool["name"] for tool in bom["metadata"]["tools"]["components"]},
+                         {"cncf-shell-cbom", "shfmt"})
+
+    def test_notebooks_extract_python_code_without_outputs_and_keep_coverage_partial(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            source.mkdir()
+            notebook = {"metadata": {"language_info": {"name": "python"}}, "cells": [
+                {"cell_type": "code", "source": ["import hashlib\n", "hashlib.sha256(b'x')\n"],
+                 "outputs": [{"text": "PRIVATE OUTPUT"}]},
+                {"cell_type": "code", "source": "%run other.ipynb\n"},
+                {"cell_type": "code", "source": "!pip install example\nimport hashlib\nhashlib.sha256(b'x')\n"},
+                {"cell_type": "markdown", "source": "not code"},
+            ]}
+            (source / "test.ipynb").write_text(json.dumps(notebook))
+            destination = root / "cells"
+            locations, counts = cbom.stage_notebooks(source, destination)
+            self.assertEqual(locations, {"cell-00000000.py": "test.ipynb#cell-1",
+                                         "cell-00000001.py": "test.ipynb#cell-3"})
+            self.assertEqual(counts, {"staged-cells": 2, "unsupported-syntax": 1,
+                                      "shell-escape-cells": 1, "shell-escape-lines": 1})
+            self.assertEqual((destination / "cell-00000001.py").read_text().splitlines()[0], "")
+            self.assertNotIn("PRIVATE OUTPUT", (destination / "cell-00000000.py").read_text())
+            doc = document()
+            doc["components"][0]["evidence"]["occurrences"][0]["location"] = "/src/cell-00000000.py:2"
+            cbom.notebook_evidence(doc, locations)
+            self.assertEqual(doc["components"][0]["evidence"]["occurrences"][0]["location"],
+                             "test.ipynb#cell-1:2")
+            bom = cbom.merge([("notebook-python", doc)], "o", "r", "v1", "a" * 40, "", ["jupyter"])
+            props = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+            self.assertEqual(props["cncf:cbom:coverage"], "partial")
+            self.assertEqual(json.loads(props["cncf:cbom:unsupportedLanguages"]), ["jupyter"])
+
+    def test_notebooks_do_not_treat_unknown_kernels_as_python(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            source.mkdir()
+            (source / "test.ipynb").write_text(json.dumps({
+                "metadata": {"kernelspec": {"language": "julia"}},
+                "cells": [{"cell_type": "code", "source": "println(1)"}]}))
+            locations, counts = cbom.stage_notebooks(source, root / "cells")
+            self.assertEqual(locations, {})
+            self.assertEqual(counts, {"other-or-unknown-kernel": 1})
+
     def test_cbomkit_source_index_retains_paths_without_nested_module_markers(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -255,7 +312,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(producer["dependsOn"], ["javascript:sha"])
 
     def test_unsupported_project_writes_status_not_fake_cbom(self):
-        for extension in (".rb", ".c", ".cpp", ".h"):
+        for extension in (".lua",):
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as work:
                 root = Path(work)
                 (root / ("main" + extension)).touch()
@@ -266,6 +323,54 @@ class CoverageTests(unittest.TestCase):
                     self.assertEqual(cbom.main(), 0)
                 self.assertFalse((root / "cbom.json").exists())
                 self.assertEqual(json.loads((root / "status.json").read_text())["status"], "unsupported")
+
+    def test_project_without_recognized_source_is_skipped(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "Chart.yaml").write_text("apiVersion: v2\nname: chart\n")
+            args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
+                    "--result", str(root / "status.json")]
+            with patch("sys.argv", args), patch.object(cbom.subprocess, "check_output") as docker:
+                self.assertEqual(cbom.main(), 0)
+            docker.assert_not_called()
+            self.assertFalse((root / "cbom.json").exists())
+            result = json.loads((root / "status.json").read_text())
+            self.assertEqual(result["status"], "skipped")
+            self.assertEqual(result["reason"], "no recognized source files")
+
+    def test_chart_with_only_ci_sources_is_skipped_but_application_sources_are_not(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "charts").mkdir()
+            (root / "charts/Chart.yaml").write_text("apiVersion: v2\nname: chart\n")
+            (root / ".github").mkdir()
+            (root / ".github/ci.lua").write_text("print('ci')\n")
+            args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
+                    "--result", str(root / "status.json")]
+            with patch("sys.argv", args), patch.object(cbom.subprocess, "check_output") as docker:
+                self.assertEqual(cbom.main(), 0)
+            docker.assert_not_called()
+            self.assertFalse((root / "cbom.json").exists())
+            result = json.loads((root / "status.json").read_text())
+            self.assertEqual(result["status"], "skipped")
+            self.assertEqual(result["reason"], "chart repository with only CI source files")
+            (root / ".github/ci.sh").write_text("#!/bin/sh\n")
+            with patch("sys.argv", args), patch.object(cbom.subprocess, "check_output") as docker:
+                self.assertEqual(cbom.main(), 0)
+            docker.assert_not_called()
+            (root / ".github/ci.sh").unlink()
+            (root / "charts/Chart.yaml").unlink()
+            (root / ".github/Chart.yaml").touch()
+            with patch("sys.argv", args), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cbom.main(), 0)
+            self.assertEqual(json.loads((root / "status.json").read_text())["status"], "unsupported")
+            (root / "charts/Chart.yaml").touch()
+            (root / "main.lua").touch()
+            with patch("sys.argv", args), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cbom.main(), 0)
+            self.assertEqual(json.loads((root / "status.json").read_text())["status"], "unsupported")
 
     def test_colliding_output_and_result_never_overwrite_an_existing_bom(self):
         with tempfile.TemporaryDirectory() as work:
@@ -337,13 +442,58 @@ class CoverageTests(unittest.TestCase):
             self.assertFalse((root / "cbom.json").exists())
             self.assertEqual(json.loads((root / "status.json").read_text())["status"], "failed")
 
+    def test_zagware_languages_use_isolated_scanners(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("a.c", "b.cpp", "c.h", "d.rb", "e.php", "f.kt", "g.kts", "h.mm", "i.m"):
+                (root / name).touch()
+            args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
+                    "--result", str(root / "status.json")]
+            calls = []
+
+            def scanner(source, language, image_id, output):
+                calls.append((language, sorted(cbom.inventory(source))))
+                return document()
+            with patch("sys.argv", args), patch.object(cbom, "scan", side_effect=scanner), \
+                    patch.object(cbom, "validate"), \
+                    patch.object(cbom.subprocess, "check_output", return_value="sha256:test\n"):
+                self.assertEqual(cbom.main(), 0)
+            self.assertCountEqual(calls, [
+                ("c", ["c", "c++", "c/c++", "objective-c++", "objective-c/matlab"]), ("kotlin", ["kotlin"]),
+                ("ruby", ["ruby"]), ("php", ["php"])])
+            result = json.loads((root / "status.json").read_text())
+            self.assertEqual(result["status"], "partial")
+            self.assertEqual(result["unsupported_languages"], ["objective-c/matlab"])
+
+    def test_cuda_scans_c_patterns_without_claiming_cuda_support(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "kernel.cu").touch()
+            args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
+                    "--result", str(root / "status.json")]
+            calls = []
+
+            def scanner(source, language, image_id, output):
+                calls.append((language, cbom.inventory(source)))
+                return document()
+            with patch("sys.argv", args), patch.object(cbom, "scan", side_effect=scanner), \
+                    patch.object(cbom, "validate"), \
+                    patch.object(cbom.subprocess, "check_output", return_value="sha256:test\n"):
+                self.assertEqual(cbom.main(), 0)
+            self.assertEqual(calls, [("cuda-partial", ["cuda"])])
+            result = json.loads((root / "status.json").read_text())
+            self.assertEqual(result["status"], "partial")
+            self.assertEqual(result["unsupported_languages"], ["cuda"])
+
     def test_docker_has_no_credentials_builds_network_or_socket(self):
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)
             (output / "cbom.json").write_text(json.dumps(document()))
             (output / "reachables.json").write_text("[]")
             (output / "usages.json").write_text('{"objectSlices":[],"userDefinedTypes":[]}')
-            for language in ("go", "java", "python", "javascript", "csharp"):
+            for language in ("go", "go-zagware", "java", "python", "javascript", "csharp", "c", "kotlin", "shell", "ruby", "php"):
                 with patch.object(cbom.subprocess, "Popen") as process:
                     process.return_value.wait.return_value = 0
                     cbom.scan(Path("/source"), language, "sha256:fixed", output)
@@ -367,6 +517,16 @@ class CoverageTests(unittest.TestCase):
                 if language == "csharp":
                     self.assertNotIn("--build", command)
                     self.assertNotIn("--restore", command)
+
+    def test_zagware_uninspected_files_fail_without_disclosing_paths(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work)
+            (output / "zagware-stats.json").write_text(json.dumps({
+                "not_inspected": [{"path": "private/source.rb", "reason": "too-large"}]}))
+            with patch.object(cbom.subprocess, "Popen") as process:
+                process.return_value.wait.return_value = 1
+                with self.assertRaisesRegex(RuntimeError, "^ruby: 1 source files not inspected; raw details withheld$"):
+                    cbom.scan(Path("/source"), "ruby", "sha256:fixed", output)
 
     def test_scanner_reports_heap_failure_without_source_logs(self):
         def start(*args, **kwargs):
@@ -406,6 +566,34 @@ class CoverageTests(unittest.TestCase):
             root_deps = next(d for d in bom["dependencies"] if d["ref"] == "repository")
             self.assertEqual(set(root_deps["dependsOn"]), refs)
 
+    def test_go_timeout_uses_zagware_fallback(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "input"
+            source.mkdir()
+            (source / "bad.go").touch()
+            (source / "good.go").touch()
+            args = ["generate-cbom.py", "--source", str(source), "--owner", "o", "--repo", "r",
+                    "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
+                    "--result", str(root / "result.json")]
+
+            def scanner(staged, language, image_id, output, timeout=600):
+                if language == "go":
+                    raise cbom.RecoverableScanError("go: scan timed out")
+                self.assertEqual(language, "go-zagware")
+                return document()
+            with patch("sys.argv", args), patch.object(cbom, "scan", side_effect=scanner), \
+                    patch.object(cbom, "validate"), \
+                    patch.object(cbom.subprocess, "check_output", return_value="sha256:test\n"), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(cbom.main(), 0)
+            result = json.loads((root / "result.json").read_text())
+            self.assertEqual(result["status"], "generated")
+            bom = json.loads((root / "cbom.json").read_text())
+            props = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+            self.assertEqual(json.loads(props["cncf:cbom:scannedLanguages"]), ["go"])
+            self.assertTrue(any(c["bom-ref"].startswith("go-zagware:") for c in bom["components"]))
+
     def test_partition_recovery_is_bounded_and_unknown_errors_fail(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
@@ -432,6 +620,23 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(len(parts), 1)
             self.assertEqual((info["scanned"], info["unscanned"], info["attempts"]), (1, 1, 2))
             self.assertTrue(all(0 < timeout <= 120 for timeout in calls))
+
+    def test_partition_recovery_does_not_repeat_failed_whole_scan(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            source = root / "source"
+            source.mkdir()
+            for name in ("a.py", "b.py", "c.py", "d.py"):
+                (source / name).touch()
+            sizes = []
+
+            def scanner(staged, language, image_id, output, timeout):
+                sizes.append(sum(1 for path in cbom.source_files(staged) if path.suffix == ".py"))
+                return document()
+            with patch.object(cbom, "scan", side_effect=scanner):
+                _, info = cbom.scan_partitions(source, "python", "image", root)
+            self.assertEqual(sizes, [2, 2])
+            self.assertEqual((info["scanned"], info["unscanned"]), (4, 0))
 
     def test_partial_partition_with_zero_assets_is_not_zero_findings(self):
         with tempfile.TemporaryDirectory() as work:
@@ -646,16 +851,17 @@ class SummaryTests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(summary.summarize(Path(work), 2, 4, "failure"), 1)
 
-    def test_partial_and_unsupported_are_not_scanner_failures(self):
+    def test_partial_unsupported_and_skipped_are_not_scanner_failures(self):
         with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.StringIO()):
             root = Path(work)
             result = {"uploaded": 1, "failed": [], "unsupported": ["o/r@v1"],
-                      "partial": ["o/p@v1"], "zero_findings": [], "items": [{}, {}]}
+                      "skipped": ["o/chart@v1"], "partial": ["o/p@v1"],
+                      "zero_findings": [], "items": [{}, {}, {}]}
             (root / "worker-0.json").write_text(json.dumps(result))
-            self.assertEqual(summary.summarize(root, 1, 2, "success"), 0)
+            self.assertEqual(summary.summarize(root, 1, 3, "success"), 0)
             result["failed"] = ["o/p@v1"]
             (root / "worker-0.json").write_text(json.dumps(result))
-            self.assertEqual(summary.summarize(root, 1, 2, "success"), 1)
+            self.assertEqual(summary.summarize(root, 1, 3, "success"), 1)
 
 
 class ValidationTests(unittest.TestCase):

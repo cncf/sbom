@@ -30,7 +30,7 @@ jq -sce '
 awk -v w="$WORKER" -v n="$WORKERS" 'NR % n == w' "$TMP/validated.jsonl" >"$TMP/shard.jsonl"
 
 build_item() {
-  local owner="$1" repo="$2" tag="$3" bucket="$4" prefix="$5" supplier="$6" commit version flat
+  local owner="$1" repo="$2" tag="$3" bucket="$4" prefix="$5" supplier="$6" commit version flat status
   git init --quiet "$TMP/source" || return 1
   git -C "$TMP/source" -c credential.helper= fetch --quiet --depth 1 \
     "https://github.com/$owner/$repo.git" "refs/tags/$tag:refs/tags/$tag" || return 1
@@ -39,7 +39,8 @@ build_item() {
   python3 "$SCRIPT_DIR/generate-cbom.py" --source "$TMP/source" --owner "$owner" --repo "$repo" \
     --tag "$tag" --commit "$commit" --project "$supplier" --output "$TMP/cbom.json" \
     --result "$TMP/item.json" || return 1
-  if [[ "$(jq -r .status "$TMP/item.json")" == unsupported ]]; then
+  status="$(jq -r .status "$TMP/item.json")"
+  if [[ "$status" == unsupported || "$status" == skipped ]]; then
     return 0
   fi
   version="$(sbom_version_of_tag "$tag")"
@@ -71,6 +72,7 @@ jq -s '{
   uploaded: (map(.uploaded) | add // 0),
   failed: [.[] | select(.status == "failed") | .item],
   unsupported: [.[] | select(.status == "unsupported") | .item],
+  skipped: [.[] | select(.status == "skipped") | .item],
   partial: [.[] | select(.status == "partial") | .item],
   zero_findings: [.[] | select(.zero_findings == true) | .item],
   items: .

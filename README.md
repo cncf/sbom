@@ -499,8 +499,8 @@ python3 -m unittest discover -s util/tests -p test_sandbox_applications.py
 The generation workflow can produce **CycloneDX 1.6 cryptographic inventories**
 in parallel with its existing software inventories. It uses CBOMkit-action 2.3.0
 for Go, Java and Python, cdxgen 13.9.0 for JavaScript/TypeScript,
-Rusi 4.4.0 for Rust and Dosai 5.0.0 for C#.
-CBOMkit, cdxgen and Dosai produce native CycloneDX. Rusi's JSON evidence is
+Rusi 4.4.0 for Rust, Dosai 5.0.0 for C# and a pinned Zagware scanner commit
+for C/C++, Ruby and PHP. CBOMkit, cdxgen, Dosai and Zagware produce CycloneDX. Rusi's JSON evidence is
 translated into CycloneDX components without local crypto detection rules or
 invented OIDs/key sizes. Image digests and downloaded binary checksums are
 pinned in `util/cbom/Dockerfile`.
@@ -540,13 +540,16 @@ and the integration-specific internal-tooling guidance in its
 
 | Source | Engine | Important limits |
 |--------|--------|------------------|
-| Go | CBOMkit | Known stdlib and selected `x/crypto` APIs; custom wrappers, standalone block-cipher setup and build-tag/platform variants can be missed |
+| Go | CBOMkit; Zagware on recoverable failure | Known stdlib and selected `x/crypto` APIs; custom wrappers, standalone block-cipher setup and build-tag/platform variants can be missed |
 | Java | CBOMkit | JCA/Bouncy Castle detection; no build is run, so unresolved symbols reduce accuracy |
 | Python | CBOMkit | Primarily `cryptography` APIs, not every Python crypto library |
 | JavaScript / TypeScript | cdxgen | Source algorithm detection; only supported algorithm/OID mappings |
 | Rust | Rusi | Stable syntax backend; known crypto APIs; source index has no dependencies, upstream Cargo config or toolchain; macros, features and type resolution may be missed |
 | C# | Dosai | No build/restore; algorithm families can be less specific than source calls; source locations, operation symbols and crypto-misuse findings retained |
-| C/C++, Ruby, Kotlin, PHP, shell, PowerShell, CUDA, assembly and other recognised source languages | No verified source engine yet | Explicitly unsupported, not crypto-free |
+| C/C++/Objective-C++, Kotlin, Ruby, PHP | Zagware | Token-based source patterns cover selected APIs; dynamic values, macros and unrecognised APIs can be missed; files over 1 MiB or past the per-file time limit fail the scan |
+| Shell | shfmt syntax tree and local command detector | Literal checksum commands and selected `openssl` digests/ciphers only; dynamic commands, sourced files, unrecognised OpenSSL invocations and calls to `gpg`, `ssh-keygen`, `age`, `sops` or `keytool` make the result partial. Other commands, options and APIs may be missed; parse failures and files over 1 MiB fail the scan |
+| PowerShell | PowerShell parser and local detector | Selected literal `Get-FileHash` and .NET SHA/AES calls only. PowerShell remains unsupported/partial because other crypto APIs and dynamic calls are not covered; unparsed and oversized files are counted in `cncf:cbom:powershellFileCounts`. |
+| CUDA, assembly and other recognised source languages | No complete source engine yet | Explicitly unsupported, not crypto-free |
 
 Language discovery walks the release source tree, including nested modules.
 Each applicable engine/language runs; JS and TS share a single pass.
@@ -579,18 +582,32 @@ type disagreement is recorded as `cncf:cbom:producerAlternateType`; incompatible
 identities or other scalar conflicts fail validation instead of discarding data.
 Metadata records detected/scanned/unsupported languages, the exact commit,
 scanner versions/image identity and coverage limitations.
+Shell metadata also records counts of unresolved command categories without source text
+or paths. Literal OpenSSL RSA key-generation requests are inventoried; base64 encoding
+alone is not cryptography.
 
-A mixed Go/Rust project scans both languages. A Go/C++ project yields a
-**partial** CBOM with C++ listed as unsupported.
-A C++-only project yields an **unsupported result, not an empty CBOM**.
+A mixed Go/Rust or Go/C++ project scans both languages.
+If no recognised source files are found, or a chart repository's only recognised
+source files are under `.github`, the release is reported as
+**skipped** without a CBOM or scanner error. The latter does not scan CI scripts;
+neither case establishes that unrecognised source files contain no cryptography.
 An unrecoverable scanner failure prevents publishing that release's merged CBOM;
 its successful SBOM is unaffected. A successful scan with zero findings is reported
 separately and does **not** prove that the project contains no cryptography.
 `source-only` means no detected unsupported source languages, not complete coverage.
 Unrecognised extensions and unsupported APIs may still be missed.
-Notebooks, Cython, Objective-C/C++, Groovy, Dart, Julia, Zig and several smaller
+Notebooks, Cython, Objective-C, Groovy, Dart, Julia, Zig and several smaller
 source languages are recognised as unsupported, not silently counted as scanned.
-An ambiguous `.m` file is conservatively labelled `objective-c/matlab`.
+Parseable Python notebook code cells are also scanned individually with Zagware,
+without notebook outputs or execution. Notebook coverage remains partial:
+other kernels, IPython magics, invalid syntax and cross-cell context are not covered.
+Column-zero IPython shell escapes are omitted from Python cell scans and counted;
+their commands are not executed or analyzed.
+`cncf:cbom:notebookCellCounts` records extracted and skipped code-cell counts.
+CUDA files also receive Zagware's C/C++ API-pattern scan, including eligible headers;
+CUDA-specific syntax and APIs are not supported, so CUDA remains explicitly unsupported.
+An ambiguous `.m` file is scanned by the Objective-C detector but remains
+labelled unsupported as `objective-c/matlab`: MATLAB is not analyzed.
 Build/config/template languages (for example Makefile, Dockerfile, HCL and Go
 templates) do not have CBOM engines either; language discovery is not a full
 GitHub Linguist implementation.
@@ -608,8 +625,10 @@ disabled, a read-only source/root filesystem, dropped capabilities, two CPUs,
 at 5 GiB for Python and 4 GiB for other languages rather than its upstream
 16 GiB default.
 On a timeout, out-of-memory error, scanner exit 1 or a reported JavaScript
-analyzer failure, Java, Python, JavaScript and C# scans retry in smaller isolated
-source partitions. Recovery is limited to 32 attempts and 15 minutes per engine,
+analyzer failure, Go scans retry with the Zagware Go scanner, which reports
+uninspected source files as a failure. Java, Python, JavaScript and C# scans retry
+in smaller isolated source partitions, starting with halves instead of repeating the failed whole scan.
+Recovery is limited to 32 attempts and 15 minutes per engine,
 with a two-minute limit per partition. The CBOM is **partial** even if every
 partition succeeds: cross-file analysis and package metadata may be incomplete.
 `cncf:cbom:partitionedScans` records analyzed and unscanned file counts per
@@ -623,11 +642,9 @@ private-key PEM material are rejected before publication.
 
 These are static source observations, **not** a runtime inventory, a container
 scan, a complete transitive-crypto inventory or a post-quantum readiness verdict.
-Container scanning, runtime tracing and additional language engines are deferred.
-Source-only C/C++ pilots produced no crypto assets even for OpenSSL SHA-256/AES
-positives, despite non-empty usage slices. Ruby also produced no crypto assets,
-but its required Ruby runtime/parser were unavailable. Generic SBOM/parser
-support is therefore not advertised as verified CBOM coverage for these languages.
+Container scanning, runtime tracing and further language engines are deferred.
+The C/C++, Ruby and PHP detectors use Zagware's upstream tokenizer and rules,
+not the earlier cdxgen pilots which missed OpenSSL crypto assets.
 Existing local Bash/PowerShell SBOM commands and the sandbox watcher remain SBOM-only.
 
 ### Storage, independent retries and backfill
@@ -644,7 +661,7 @@ checks each output independently using bucket-qualified object keys:
 an existing SPDX SBOM does not suppress missing CBOM work, and vice versa.
 The CBOM matrix depends only on planning, not the SBOM matrix, and has its own
 worker artifacts and summary. Failures are nonzero and do not stop other releases.
-Unsupported repositories are reported again when selected, not marked complete.
+Unsupported and skipped repositories are reported again when selected, not marked complete.
 Partial CBOMs are uploaded and count as existing; after improving scanner
 coverage, use `force_regenerate=true` to replace them.
 
@@ -689,19 +706,21 @@ The CBOMkit JAR is copied unchanged into a pinned UBI 9 / Java 21 runtime;
 its original UBI 8 runtime is too old for cdxgen's bundled native analyzer.
 Run `python3 util/tests/cbom-smoke.py` after setup for real positive and negative
 checks (SHA-256 and AES/AES-GCM; C# SHA-2 family plus explicit SHA256 call evidence)
-in each of the seven supported languages, mixed-language and nested Go/Rust/C#
+in each supported scanner, mixed-language and nested Go/Rust/C#
 checks, retained C# misuse findings, and npm/Cargo/MSBuild execution canaries;
 ordinary unit tests use mocks.
 Unit/shell tests also cover registered extensions, schema/reference failures,
 private-material rejection, scanner errors/timeouts, independent backfill,
 checkout/upload failures, worker summaries and default workflow wiring.
 These checks do not prove support for every cryptographic API or build variant.
-The local result JSON distinguishes generated/partial/unsupported/failed,
+The local result JSON distinguishes generated/partial/unsupported/skipped/failed,
 unsupported language names, zero findings and scanner failure. Generated
 documents are schema-validated and checked for duplicate/dangling dependency
 references before upload.
 
-The new scanner projects declare MIT; the Rust toolchain declares Apache-2.0
+The Zagware scanner declares Apache-2.0; its pinned source is unreleased and its
+licensing and operational fitness still require CNCF review. The other new
+scanner projects declare MIT; the Rust toolchain declares Apache-2.0
 OR MIT, and the five direct Dosai NuGet dependencies reviewed declare MIT.
 This does not clear their distributions: Rusi's `unicode-ident` dependency also
 requires Unicode-3.0, Rust notices include Unicode/LLVM-exception terms, and

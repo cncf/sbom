@@ -1,5 +1,10 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/cbomkit/cbomkit-action@sha256:47c2505267dc5f055152616ffa0d0076b7d0824fe9e0de670b572d1ebad2fc4b AS cbomkit
+FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1 AS powershell
+ADD --checksum=sha256:c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/powershell-7.7.0-linux-x64.tar.gz /tmp/powershell.tar.gz
+USER root
+RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 && mkdir /powershell \
+    && tar -xzf /tmp/powershell.tar.gz -C /powershell && chmod 755 /powershell/pwsh
 FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1 AS rust-tools
 ADD --checksum=sha256:4e7fc3cbe98e23c88a3c6ce37f834e3ffbc91536789782c4c4a9670df6b16a49 https://static.rust-lang.org/dist/cargo-1.100.0-x86_64-unknown-linux-gnu.tar.gz /tmp/cargo.tar.gz
 ADD --checksum=sha256:67b0e85ff4b3eee83c48b8ae1da10dd0bcd60b43d02cd0e7df78c59d19f6b960 https://static.rust-lang.org/dist/rustc-1.100.0-x86_64-unknown-linux-gnu.tar.gz /tmp/rustc.tar.gz
@@ -7,13 +12,31 @@ USER root
 RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 && mkdir /rust-tools \
     && tar -xzf /tmp/cargo.tar.gz -C /rust-tools --strip-components=2 cargo-1.100.0-x86_64-unknown-linux-gnu/cargo/bin/cargo \
     && tar -xzf /tmp/rustc.tar.gz -C /rust-tools --strip-components=2 rustc-1.100.0-x86_64-unknown-linux-gnu/rustc/bin rustc-1.100.0-x86_64-unknown-linux-gnu/rustc/lib
+FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1 AS zagware
+ADD --checksum=sha256:0cbad43a732e8c9cbb830e2977cca2f96cd9920bcb74d12c91ecb29931d26772 https://codeload.github.com/zagware/zagware-scanner/tar.gz/088da097354e79cb7f62875b42f0431048ec6a34 /tmp/zagware.tar.gz
+ADD --checksum=sha256:7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840 https://go.dev/dl/go1.27.4.linux-amd64.tar.gz /tmp/go.tar.gz
+USER root
+RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 && mkdir /zagware \
+    && tar -xzf /tmp/zagware.tar.gz -C /zagware --strip-components=1 \
+       zagware-scanner-088da097354e79cb7f62875b42f0431048ec6a34/src \
+       zagware-scanner-088da097354e79cb7f62875b42f0431048ec6a34/tools/cryptoscan-go \
+    && tar -xzf /tmp/go.tar.gz -C /tmp \
+    && cd /zagware/tools/cryptoscan-go \
+    && GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local CGO_ENABLED=0 /tmp/go/bin/go build -o /zagware/cryptoscan-go .
 FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1
 USER root
-RUN microdnf install -y libatomic-11.5.0-17.el9_9.x86_64 && microdnf clean all
+RUN microdnf install -y libatomic-11.5.0-17.el9_9.x86_64 python3.11-3.11.13-10.el9_8.x86_64 && microdnf clean all
 COPY --from=cbomkit /cbomkit-action /cbomkit-action
 COPY --from=rust-tools /rust-tools /opt/rust
+COPY --from=zagware /zagware/src /opt/zagware
+COPY --from=zagware /zagware/cryptoscan-go /usr/local/bin/zagware-cryptoscan-go
+COPY --from=powershell /powershell /opt/powershell
+COPY zagware-cbom.py /opt/zagware-cbom.py
+COPY shell-cbom.py /opt/shell-cbom.py
+COPY powershell-cbom.ps1 /opt/powershell-cbom.ps1
 ENV CBOMKIT_JAVA_JAR_DIR=/cbomkit-action/java/scan
 ENV PATH="/opt/rust/bin:${PATH}" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 ADD --checksum=sha256:5e4960e692569f487331709aa112c9ef04428be97de267188e0f5fcf5fe5d47c --chmod=755 https://github.com/cdxgen/cdxgen/releases/download/v13.9.0/cdxgen-linux-amd64 /usr/local/bin/cdxgen
 ADD --checksum=sha256:9da786f111406b44c98998cbd09df6af42480d9345d2b202ea10c06c803a0590 --chmod=755 https://github.com/cdxgen/cdxgen-plugins-bin/releases/download/v4.4.0/rusi-linux-amd64 /usr/local/bin/rusi
 ADD --checksum=sha256:75934ea2837df0715c47f04333ae736092da9f7d2cf76ed284f45bbb92d5777b --chmod=755 https://github.com/owasp-dep-scan/dosai/releases/download/v5.0.0/Dosai-linux-amd64-full /usr/local/bin/dosai
+ADD --checksum=sha256:f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41 --chmod=755 https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64 /usr/local/bin/shfmt

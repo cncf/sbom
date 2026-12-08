@@ -2,9 +2,11 @@
 """Generate a source-only CycloneDX CBOM with explicit language coverage."""
 
 import argparse
+import ast
 from collections import Counter
 import copy
 import datetime
+import io
 import json
 import os
 from pathlib import Path
@@ -14,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tokenize
 import uuid
 
 
@@ -24,12 +27,24 @@ RECOVERY_SECONDS = 900
 RECOVERY_SCANS = 32
 ENGINES = {
     "go": ("CBOMkit", "2.3.0"),
+    "go-zagware": ("zagware-scanner", "3.9.1+088da097"),
     "java": ("CBOMkit", "2.3.0"),
     "python": ("CBOMkit", "2.3.0"),
+    "notebook-python": ("zagware-scanner", "3.9.1+088da097"),
+    "cuda-partial": ("zagware-scanner", "3.9.1+088da097"),
+    "powershell-partial": ("PowerShell", "7.7.0"),
     "javascript": ("cdxgen", "13.9.0"),
     "typescript": ("cdxgen", "13.9.0"),
     "rust": ("Rusi", "4.4.0"),
     "csharp": ("Dosai", "5.0.0"),
+    "c": ("zagware-scanner", "3.9.1+088da097"),
+    "c++": ("zagware-scanner", "3.9.1+088da097"),
+    "c/c++": ("zagware-scanner", "3.9.1+088da097"),
+    "objective-c++": ("zagware-scanner", "3.9.1+088da097"),
+    "kotlin": ("zagware-scanner", "3.9.1+088da097"),
+    "shell": ("cncf-shell-cbom", "1"),
+    "ruby": ("zagware-scanner", "3.9.1+088da097"),
+    "php": ("zagware-scanner", "3.9.1+088da097"),
 }
 EXTENSIONS = {
     ".go": "go", ".java": "java", ".py": "python",
@@ -65,6 +80,12 @@ LIMITATIONS = (
     "Rust uses a dependency-free source index, stable syntax backend and host cfg; "
     "macros, feature variants and dependency type resolution may be missed. "
     "C# is source-only; Dosai may report algorithm families rather than exact variants. "
+    "Zagware Go, C/C++/Objective-C++, Kotlin, Ruby and PHP use source patterns and may miss unresolved or uncommon APIs. "
+    "Shell uses shfmt syntax and recognises selected literal hash and OpenSSL commands; "
+    "dynamic commands, sourced files, other tools and crypto APIs may be missed. "
+    "Python notebook cells are analyzed individually; other kernels, IPython syntax and cross-cell resolution are not covered. "
+    "CUDA receives C/C++ API pattern scanning only; CUDA-specific semantics are not covered. "
+    "PowerShell scans selected static hash and AES calls; dynamic commands and other crypto APIs are not covered. "
     "Unrecognised source extensions and unsupported crypto APIs may be missed."
 )
 
@@ -96,6 +117,19 @@ def inventory(source):
                    if path.suffix in EXTENSIONS})
 
 
+def chart_with_only_ci_source(source):
+    files = [path for path in source_files(source) if path.suffix in EXTENSIONS]
+    if not files or any(path.relative_to(source).parts[0] != ".github" for path in files):
+        return False
+    for directory, dirs, names in os.walk(source, followlinks=False):
+        dirs[:] = [d for d in dirs if d not in EXCLUDED and not Path(directory, d).is_symlink()]
+        chart = Path(directory, "Chart.yaml")
+        if ("Chart.yaml" in names and not chart.is_symlink()
+                and chart.relative_to(source).parts[0] != ".github"):
+            return True
+    return False
+
+
 def stage_source(source, destination):
     # Do not let scanner auto-configs or symlinks broaden the declared scan surface.
     for path in source_files(source):
@@ -112,6 +146,97 @@ def stage_language(source, destination, languages, manifests=()):
         target = destination / path.relative_to(source)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
+
+
+def stage_notebooks(source, destination):
+    """Extract parseable Python cells only; notebook output is never staged."""
+    destination.mkdir()
+    locations = {}
+    counts = Counter()
+    for path in source_files(source):
+        if path.suffix != ".ipynb":
+            continue
+        if path.stat().st_size > 20 * 1024 * 1024:
+            raise ValueError("jupyter: notebook exceeds 20 MiB")
+        try:
+            notebook = json.loads(path.read_text(encoding="utf-8"))
+        except (UnicodeError, json.JSONDecodeError):
+            raise ValueError("jupyter: invalid notebook; raw details withheld") from None
+        if not isinstance(notebook, dict) or not isinstance(notebook.get("cells"), list):
+            raise ValueError("jupyter: invalid notebook structure")
+        metadata = notebook.get("metadata", {})
+        if not isinstance(metadata, dict):
+            raise ValueError("jupyter: invalid notebook metadata")
+        language_info = metadata.get("language_info", {})
+        kernel = metadata.get("kernelspec", {})
+        if not isinstance(language_info, dict) or not isinstance(kernel, dict):
+            raise ValueError("jupyter: invalid notebook kernel metadata")
+        language = language_info.get("name", kernel.get("language", ""))
+        if not isinstance(language, str):
+            raise ValueError("jupyter: invalid notebook language")
+        for index, cell in enumerate(notebook["cells"], 1):
+            if not isinstance(cell, dict) or cell.get("cell_type") not in ("code", "markdown", "raw"):
+                raise ValueError("jupyter: invalid notebook cell")
+            if cell["cell_type"] != "code":
+                continue
+            text = cell.get("source")
+            if isinstance(text, list) and all(isinstance(part, str) for part in text):
+                text = "".join(text)
+            if not isinstance(text, str):
+                raise ValueError("jupyter: invalid notebook cell source")
+            if not text.strip():
+                continue
+            if language.lower() != "python":
+                counts["other-or-unknown-kernel"] += 1
+                continue
+            if len(text.encode("utf-8")) > 1024 * 1024:
+                counts["oversized-cell"] += 1
+                continue
+            try:
+                ast.parse(text)
+            except (SyntaxError, ValueError, RecursionError):
+                lines = text.splitlines(keepends=True)
+                escaped = {number for number, line in enumerate(lines, 1) if line.startswith("!")}
+                try:
+                    strings = [token for token in tokenize.generate_tokens(io.StringIO(text).readline)
+                               if token.type == tokenize.STRING]
+                except (tokenize.TokenError, IndentationError):
+                    strings = []
+                    escaped = set()
+                if any(token.start[0] <= number <= token.end[0]
+                       for token in strings for number in escaped):
+                    escaped = set()
+                if escaped:
+                    text = "".join(("\n" if line.endswith("\n") else "") if number in escaped else line
+                                   for number, line in enumerate(lines, 1))
+                    try:
+                        ast.parse(text)
+                    except (SyntaxError, ValueError, RecursionError):
+                        escaped = set()
+                if not escaped:
+                    counts["unsupported-syntax"] += 1
+                    continue
+                counts["shell-escape-cells"] += 1
+                counts["shell-escape-lines"] += len(escaped)
+            name = f"cell-{len(locations):08d}.py"
+            (destination / name).write_text(text, encoding="utf-8")
+            locations[name] = f"{path.relative_to(source).as_posix()}#cell-{index}"
+            counts["staged-cells"] += 1
+    return locations, counts
+
+
+def notebook_evidence(document, locations):
+    for component in document.get("components", []):
+        for occurrence in component.get("evidence", {}).get("occurrences", []):
+            location = occurrence.get("location", "")
+            normalized = location.removeprefix("/src/")
+            for name, original in locations.items():
+                if normalized == name or normalized.startswith(name + ":"):
+                    occurrence["location"] = original + normalized[len(name):]
+                    break
+            else:
+                raise ValueError("jupyter: scanner evidence has an unknown cell")
+    return document
 
 
 def stage_cbomkit(source, destination):
@@ -360,7 +485,9 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     root_ref = "repository"
     components, root_components, dependencies, tools, vulnerabilities = [], [], {}, [], []
     rust_diagnostics = {}
+    shell_unresolved = 0
     rust_analyzed_files = None
+    powershell_counts = None
     for index, (language, document) in enumerate(documents):
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
@@ -373,6 +500,22 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
                     rust_diagnostics = json.loads(prop["value"])
                 elif prop.get("name") == "cncf:cbom:rustAnalyzedFiles":
                     rust_analyzed_files = int(prop["value"])
+        if language == "shell":
+            props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
+            shell_unresolved = int(props["cncf:cbom:shellUnresolvedCommands"])
+            shell_categories = json.loads(props["cncf:cbom:shellUnresolvedCategories"])
+            if (not isinstance(shell_categories, dict) or any(
+                    key not in {"dynamic-command", "source", "eval", "openssl", "other-crypto-tool"}
+                    or type(value) is not int or value < 0 for key, value in shell_categories.items())
+                    or sum(shell_categories.values()) != shell_unresolved):
+                raise ValueError("shell: invalid unresolved-command counts")
+        if language == "powershell-partial":
+            props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
+            powershell_counts = json.loads(props["cncf:cbom:powershellFileCounts"])
+            if (not isinstance(powershell_counts, dict)
+                    or set(powershell_counts) != {"scanned", "parse-error", "too-large"}
+                    or any(type(value) is not int or value < 0 for value in powershell_counts.values())):
+                raise ValueError("powershell: invalid file counts")
         mapping = {}
 
         def find_refs(value):
@@ -424,9 +567,14 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         tool = {"type": "application", "name": engine, "version": version}
         if tool not in tools:
             tools.append(tool)
+        if language == "shell":
+            tool = {"type": "application", "name": "shfmt", "version": "3.15.0"}
+            if tool not in tools:
+                tools.append(tool)
     scanned = sorted({language for key, _ in documents
                       for language in (["javascript", "typescript"] if key == "javascript"
-                                       else [key]) if language in detected
+                                       else ["c", "c++", "c/c++", "objective-c++"] if key == "c"
+                                       else ["go"] if key == "go-zagware" else [key]) if language in detected
                       and not (key == "rust" and rust_analyzed_files == 0)})
     unscanned = ["rust"] if "rust" in detected and rust_analyzed_files == 0 else []
     if recovery:
@@ -436,7 +584,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         scanned = [language for language in scanned if language not in unscanned]
     unsupported = sorted(set(detected) - set(scanned) - set(unscanned))
     properties = {
-        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics or recovery else "source-only",
+        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics or recovery or shell_unresolved else "source-only",
         "cncf:cbom:detectedLanguages": json.dumps(detected),
         "cncf:cbom:scannedLanguages": json.dumps(scanned),
         "cncf:cbom:unsupportedLanguages": json.dumps(unsupported),
@@ -446,8 +594,13 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     }
     if rust_diagnostics:
         properties["cncf:cbom:rustDiagnosticCounts"] = json.dumps(rust_diagnostics, sort_keys=True)
+    if shell_unresolved:
+        properties["cncf:cbom:shellUnresolvedCommands"] = str(shell_unresolved)
+        properties["cncf:cbom:shellUnresolvedCategories"] = json.dumps(shell_categories, sort_keys=True)
     if rust_analyzed_files is not None:
         properties["cncf:cbom:rustAnalyzedFiles"] = str(rust_analyzed_files)
+    if powershell_counts is not None:
+        properties["cncf:cbom:powershellFileCounts"] = json.dumps(powershell_counts, sort_keys=True)
     if unscanned:
         properties["cncf:cbom:unscannedLanguages"] = json.dumps(unscanned)
     if recovery:
@@ -514,6 +667,17 @@ def scan(source, language, image_id, output, timeout=600):
             "--entrypoint", "/usr/local/bin/dosai", image_id, "crypto", "--path", "/src",
             "--format", "cyclonedx", "--o", "/out/cbom.json",
         ]
+    elif language == "shell":
+        command += ["--entrypoint", "/usr/bin/python3.11", image_id, "/opt/shell-cbom.py"]
+    elif language == "powershell-partial":
+        command += ["--entrypoint", "/opt/powershell/pwsh", image_id, "-NoProfile",
+                    "-NonInteractive", "-File", "/opt/powershell-cbom.ps1"]
+    elif language in ("go-zagware", "notebook-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
+        command += [
+            "--entrypoint", "/usr/bin/python3.11", image_id,
+            "/opt/zagware-cbom.py", {"go-zagware": "go", "notebook-python": "python",
+                                      "cuda-partial": "cuda", "kotlin": "jvm"}.get(language, language),
+        ]
     else:
         command += [
             "-e", "GITHUB_WORKSPACE=/src", "-e", "CBOMKIT_OUTPUT_DIR=/out",
@@ -550,6 +714,13 @@ def scan(source, language, image_id, output, timeout=600):
             if language == "python" and any(b"com.sonar.sslr.api.RecognitionException" in line for line in logs):
                 raise RecoverableScanError("python: source parser failed; raw logs withheld")
     if status:
+        if language in ("go-zagware", "notebook-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
+            stats_path = output / "zagware-stats.json"
+            if stats_path.is_file():
+                stats = json.loads(stats_path.read_text())
+                missing = stats.get("not_inspected", [])
+                if missing:
+                    raise RuntimeError(f"{language}: {len(missing)} source files not inspected; raw details withheld")
         if status in (1, 137) and language in ("java", "python", "javascript", "csharp"):
             raise RecoverableScanError(f"{language}: scanner exited {status}; raw logs withheld")
         raise RuntimeError(f"{language}: scanner exited {status}; raw logs withheld")
@@ -573,12 +744,13 @@ def scan(source, language, image_id, output, timeout=600):
 
 def scan_partitions(source, language, image_id, directory):
     """Retry a failed scan in bounded source partitions, retaining explicit coverage gaps."""
-    languages = {"javascript": {"javascript", "typescript"}, "java": {"java"},
+    languages = {"javascript": {"javascript", "typescript"}, "go": {"go"}, "java": {"java"},
                  "python": {"python"}, "csharp": {"csharp"}}
     files = [path for path in source_files(source) if EXTENSIONS.get(path.suffix) in languages[language]]
     if not files:
         raise RuntimeError(f"{language}: no source files available for recovery")
-    pending = [files]
+    mid = len(files) // 2
+    pending = [files[mid:], files[:mid]] if mid else [files]
     documents = []
     counts = Counter(EXTENSIONS[path.suffix] for path in files)
     analyzed = Counter()
@@ -595,7 +767,7 @@ def scan_partitions(source, language, image_id, directory):
                 target = staged / path.relative_to(source)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, target)
-            if language in ("java", "python"):
+            if language in ("go", "java", "python"):
                 index = root / "index"
                 stage_cbomkit(staged, index)
                 staged = index
@@ -648,7 +820,25 @@ def main():
         detected = inventory(source)
         result.update(detected_languages=detected,
                       unsupported_languages=sorted(set(detected) - ENGINES.keys()))
+        if not detected:
+            result.update(status="skipped", reason="no recognized source files")
+            return 0
+        if chart_with_only_ci_source(source):
+            result.update(status="skipped", reason="chart repository with only CI source files")
+            return 0
         selected = sorted(set(detected) & ENGINES.keys())
+        if "jupyter" in detected:
+            selected.append("notebook-python")
+        if "cuda" in detected:
+            selected.append("cuda-partial")
+        if "powershell" in detected:
+            selected.append("powershell-partial")
+        if "objective-c/matlab" in detected and "c" not in selected:
+            selected.append("c")
+        if set(selected) & {"c++", "c/c++", "objective-c++"}:
+            selected = [language for language in selected if language not in ("c++", "c/c++", "objective-c++")]
+            if "c" not in selected:
+                selected.append("c")
         if "typescript" in selected:
             selected.remove("typescript")
             if "javascript" not in selected:
@@ -657,14 +847,25 @@ def main():
             result["status"] = "unsupported"
             print("::warning::No supported source languages; no CBOM generated", file=sys.stderr)
             return 0
-        image_id = subprocess.check_output(
-            ["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"], text=True).strip()
         documents = []
         recovery = {}
         with tempfile.TemporaryDirectory(prefix="cbom-") as work:
             staged = Path(work, "source")
             staged.mkdir()
             stage_source(source, staged)
+            notebook_locations, notebook_counts = {}, Counter()
+            notebook_source = Path(work, "notebook-source")
+            if "notebook-python" in selected:
+                notebook_locations, notebook_counts = stage_notebooks(staged, notebook_source)
+                if not notebook_locations:
+                    selected.remove("notebook-python")
+                result["notebook_cells"] = dict(notebook_counts)
+            if not selected:
+                result["status"] = "unsupported"
+                print("::warning::No supported source languages; no CBOM generated", file=sys.stderr)
+                return 0
+            image_id = subprocess.check_output(
+                ["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"], text=True).strip()
             cbomkit_source = Path(work, "cbomkit-source")
             stage_cbomkit(staged, cbomkit_source)
             rust_source = Path(work, "rust-source")
@@ -678,16 +879,39 @@ def main():
             csharp_source = Path(work, "csharp-source")
             if "csharp" in selected:
                 stage_language(staged, csharp_source, {"csharp"})
+            go_source = Path(work, "go-source")
+            if "go" in selected:
+                stage_language(staged, go_source, {"go"})
+            zagware_sources = {}
+            for language, languages in (("c", {"c", "c++", "c/c++", "objective-c++", "objective-c/matlab"}),
+                                        ("cuda-partial", {"cuda", "c/c++", "c++"}),
+                                        ("powershell-partial", {"powershell"}),
+                                        ("kotlin", {"kotlin"}), ("shell", {"shell"}),
+                                        ("ruby", {"ruby"}), ("php", {"php"})):
+                if language in selected:
+                    zagware_sources[language] = Path(work, language + "-source")
+                    stage_language(staged, zagware_sources[language], languages)
             for language in selected:
                 output = Path(work, language)
                 output.mkdir()
                 scan_source = (rust_source if language == "rust" else
+                               notebook_source if language == "notebook-python" else
                                javascript_source if language == "javascript" else
-                               csharp_source if language == "csharp" else cbomkit_source)
+                               csharp_source if language == "csharp" else
+                               zagware_sources.get(language, cbomkit_source))
                 try:
-                    documents.append((language, scan(scan_source, language, image_id, output)))
+                    document = scan(scan_source, language, image_id, output)
+                    if language == "notebook-python":
+                        document = notebook_evidence(document, notebook_locations)
+                        notebook_counts["scanned-cells"] = notebook_counts.pop("staged-cells")
+                        result["notebook_cells"] = dict(notebook_counts)
+                    documents.append((language, document))
                 except RecoverableScanError as error:
-                    if language not in ("java", "python", "javascript", "csharp"):
+                    if language == "go":
+                        print(f"::warning::{error}; retrying with Zagware Go scanner", file=sys.stderr)
+                        documents.append(("go-zagware", scan(go_source, "go-zagware", image_id, output)))
+                        continue
+                    if language not in ("go", "java", "python", "javascript", "csharp"):
                         raise
                     print(f"::warning::{error}; retrying source partitions", file=sys.stderr)
                     parts, info = scan_partitions(staged, language, image_id, Path(work))
@@ -698,6 +922,11 @@ def main():
                           f"{info['unscanned']} files unscanned", file=sys.stderr)
         bom = merge(documents, args.owner, args.repo, args.tag, args.commit,
                     args.project, detected, recovery)
+        if "jupyter" in detected:
+            result["notebook_cells"] = dict(notebook_counts)
+            bom["metadata"]["properties"].append({
+                "name": "cncf:cbom:notebookCellCounts",
+                "value": json.dumps(notebook_counts, sort_keys=True)})
         bom["metadata"]["properties"].append({"name": "cncf:cbom:scannerImageID", "value": image_id})
         schema_dir = Path(os.environ.get("CBOM_SCHEMA_DIR", ROOT.parent / ".local/cbom/schema"))
         validate(bom, schema_dir)
@@ -711,7 +940,7 @@ def main():
         if recovery:
             result["partitioned_scans"] = recovery
         result.update(status="partial" if coverage == "partial" else "generated",
-                      crypto_assets=count, zero_findings=None if not count and (unscanned or recovery) else count == 0)
+                      crypto_assets=count, zero_findings=None if not count and coverage == "partial" else count == 0)
         write_json(args.output, bom)
         return 0
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:

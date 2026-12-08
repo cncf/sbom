@@ -18,10 +18,11 @@ def summarize(directory, workers, planned, job_result):
     uploaded = sum(result["uploaded"] for result in results)
     print(f"| Uploaded CBOMs | {uploaded} |")
     outcomes = {}
-    for key in ("failed", "unsupported", "partial", "zero_findings"):
-        outcomes[key] = sorted({item for result in results for item in result[key]})
+    for key in ("failed", "unsupported", "skipped", "partial", "zero_findings"):
+        outcomes[key] = sorted({item for result in results
+                                for item in (result.get(key, []) if key == "skipped" else result[key])})
         print(f"| {key.replace('_', ' ').title()} | {len(outcomes[key])} |")
-    for key in ("failed", "unsupported", "partial"):
+    for key in ("failed", "unsupported", "skipped", "partial"):
         if outcomes[key]:
             print(f"\n#### {key.title()}\n")
             for item in outcomes[key]:

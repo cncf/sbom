@@ -551,6 +551,7 @@ and the integration-specific internal-tooling guidance in its
 | PowerShell | PowerShell parser and local detector | Selected literal `Get-FileHash` and .NET SHA/AES calls only. PowerShell remains unsupported/partial because other crypto APIs and dynamic calls are not covered; unparsed and oversized files are counted in `cncf:cbom:powershellFileCounts`. |
 | Swift | bulwark-scan | Selected CryptoKit, Security and CommonCrypto source patterns. Swift remains unsupported/partial; dynamic or other APIs may be missed, and `cncf:cbom:swiftFileCounts` records skipped files. |
 | Cython | Zagware Python detector | Files valid as Python are scanned for Python crypto APIs; Cython-specific syntax is not covered. Cython remains unsupported/partial; `cncf:cbom:cythonFileCounts` records skipped files. |
+| Lua | luaparse and local detector | Selected literal OpenSSL digest and cipher constructors only; Lua remains unsupported/partial. Parse errors and oversized files are counted in `cncf:cbom:luaFileCounts`. |
 | CUDA, assembly and other recognised source languages | No complete source engine yet | Explicitly unsupported, not crypto-free |
 
 Language discovery walks the release source tree, including nested modules.

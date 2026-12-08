@@ -35,6 +35,7 @@ ENGINES = {
     "powershell-partial": ("PowerShell", "7.7.0"),
     "swift-partial": ("bulwark-scan", "1.0.0+0b5215a8"),
     "cython-python": ("zagware-scanner", "3.9.1+088da097"),
+    "lua-partial": ("luaparse", "0.3.1"),
     "javascript": ("cdxgen", "13.9.0"),
     "typescript": ("cdxgen", "13.9.0"),
     "rust": ("Rusi", "4.4.0"),
@@ -90,6 +91,7 @@ LIMITATIONS = (
     "PowerShell scans selected static hash and AES calls; dynamic commands and other crypto APIs are not covered. "
     "Swift uses selected API patterns; dynamic and unsupported crypto APIs are not covered. "
     "Cython scans only files valid as Python; Cython-specific syntax is not covered. "
+    "Lua scans selected literal OpenSSL digest and cipher constructors only. "
     "Unrecognised source extensions and unsupported crypto APIs may be missed."
 )
 
@@ -152,12 +154,12 @@ def stage_language(source, destination, languages, manifests=()):
         shutil.copyfile(path, target)
 
 
-def stage_swift(source, destination):
+def stage_flat(source, destination, extension):
     destination.mkdir()
     locations = {}
     for path in source_files(source):
-        if path.suffix == ".swift":
-            name = f"source-{len(locations):08d}.swift"
+        if path.suffix == extension:
+            name = f"source-{len(locations):08d}{extension}"
             shutil.copyfile(path, destination / name)
             locations[name] = path.relative_to(source).as_posix()
     return locations
@@ -526,6 +528,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     rust_analyzed_files = None
     powershell_counts = None
     swift_counts = None
+    lua_counts = None
     for index, (language, document) in enumerate(documents):
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
@@ -560,6 +563,12 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
             if (not isinstance(swift_counts, dict) or set(swift_counts) != {"scanned", "unscanned"}
                     or any(type(value) is not int or value < 0 for value in swift_counts.values())):
                 raise ValueError("swift: invalid file counts")
+        if language == "lua-partial":
+            props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
+            lua_counts = json.loads(props["cncf:cbom:luaFileCounts"])
+            if (not isinstance(lua_counts, dict) or set(lua_counts) != {"scanned", "parse-error", "too-large"}
+                    or any(type(value) is not int or value < 0 for value in lua_counts.values())):
+                raise ValueError("lua: invalid file counts")
         mapping = {}
 
         def find_refs(value):
@@ -647,6 +656,8 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         properties["cncf:cbom:powershellFileCounts"] = json.dumps(powershell_counts, sort_keys=True)
     if swift_counts is not None:
         properties["cncf:cbom:swiftFileCounts"] = json.dumps(swift_counts, sort_keys=True)
+    if lua_counts is not None:
+        properties["cncf:cbom:luaFileCounts"] = json.dumps(lua_counts, sort_keys=True)
     if unscanned:
         properties["cncf:cbom:unscannedLanguages"] = json.dumps(unscanned)
     if recovery:
@@ -720,6 +731,8 @@ def scan(source, language, image_id, output, timeout=600):
                     "-NonInteractive", "-File", "/opt/powershell-cbom.ps1"]
     elif language == "swift-partial":
         command += ["--entrypoint", "/usr/bin/python3.11", image_id, "/opt/swift-cbom.py"]
+    elif language == "lua-partial":
+        command += ["--entrypoint", "/opt/node/bin/node", image_id, "/opt/lua-cbom.js"]
     elif language in ("go-zagware", "notebook-python", "cython-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
         command += [
             "--entrypoint", "/usr/bin/python3.11", image_id,
@@ -885,6 +898,8 @@ def main():
             selected.append("swift-partial")
         if "cython" in detected:
             selected.append("cython-python")
+        if "lua" in detected:
+            selected.append("lua-partial")
         if "objective-c/matlab" in detected and "c" not in selected:
             selected.append("c")
         if set(selected) & {"c++", "c/c++", "objective-c++"}:
@@ -942,7 +957,9 @@ def main():
             if "go" in selected:
                 stage_language(staged, go_source, {"go"})
             swift_source = Path(work, "swift-source")
-            swift_locations = stage_swift(staged, swift_source) if "swift-partial" in selected else {}
+            swift_locations = stage_flat(staged, swift_source, ".swift") if "swift-partial" in selected else {}
+            lua_source = Path(work, "lua-source")
+            lua_locations = stage_flat(staged, lua_source, ".lua") if "lua-partial" in selected else {}
             zagware_sources = {}
             for language, languages in (("c", {"c", "c++", "c/c++", "objective-c++", "objective-c/matlab"}),
                                         ("cuda-partial", {"cuda", "c/c++", "c++"}),
@@ -961,6 +978,7 @@ def main():
                                javascript_source if language == "javascript" else
                                csharp_source if language == "csharp" else
                                swift_source if language == "swift-partial" else
+                               lua_source if language == "lua-partial" else
                                zagware_sources.get(language, cbomkit_source))
                 try:
                     document = scan(scan_source, language, image_id, output)
@@ -970,6 +988,8 @@ def main():
                         result["notebook_cells"] = dict(notebook_counts)
                     if language == "swift-partial":
                         document = notebook_evidence(document, swift_locations)
+                    if language == "lua-partial":
+                        document = notebook_evidence(document, lua_locations)
                     if language == "cython-python":
                         document = notebook_evidence(document, cython_locations)
                         cython_counts["scanned"] = cython_counts.pop("staged")

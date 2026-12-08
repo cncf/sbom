@@ -2,6 +2,7 @@
 FROM ghcr.io/cbomkit/cbomkit-action@sha256:47c2505267dc5f055152616ffa0d0076b7d0824fe9e0de670b572d1ebad2fc4b AS cbomkit
 FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1 AS swift-tools
 ADD --checksum=sha256:85c8a89c7e1414100223aa711922bdf4828d006c8f3b3f02fc0cbf72d98b8c48 https://codeload.github.com/Cloud-Strategy-Inc/pqc-scanner/tar.gz/0b5215a86b1e7706313bad5375461e53836d99f0 /tmp/bulwark.tar.gz
+ADD --checksum=sha256:863752aa039a960ac41123a5faf92618b2307b337555323dfa94227fe4b82a83 https://codeload.github.com/fstirlitz/luaparse/tar.gz/fa4ba476841b9ca4891848dfe96e42336f54f932 /tmp/luaparse.tar.gz
 ADD --checksum=sha256:2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369 https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz /tmp/node.tar.xz
 USER root
 RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 xz && mkdir /node /bulwark \
@@ -9,7 +10,11 @@ RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 xz && mkdir /node /bulwark \
     && tar -xzf /tmp/bulwark.tar.gz -C /bulwark --strip-components=2 \
        pqc-scanner-0b5215a86b1e7706313bad5375461e53836d99f0/dist/cli.cjs \
     && tar -xzf /tmp/bulwark.tar.gz -C /bulwark --strip-components=1 \
-       pqc-scanner-0b5215a86b1e7706313bad5375461e53836d99f0/LICENSE
+       pqc-scanner-0b5215a86b1e7706313bad5375461e53836d99f0/LICENSE \
+    && mkdir /luaparse \
+    && tar -xzf /tmp/luaparse.tar.gz -C /luaparse --strip-components=1 \
+       luaparse-fa4ba476841b9ca4891848dfe96e42336f54f932/luaparse.js \
+       luaparse-fa4ba476841b9ca4891848dfe96e42336f54f932/LICENSE
 FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb978f26fa8f930cc9d96efc108569cb126a9b6c1 AS powershell
 ADD --checksum=sha256:c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/powershell-7.7.0-linux-x64.tar.gz /tmp/powershell.tar.gz
 USER root
@@ -43,10 +48,12 @@ COPY --from=zagware /zagware/cryptoscan-go /usr/local/bin/zagware-cryptoscan-go
 COPY --from=powershell /powershell /opt/powershell
 COPY --from=swift-tools /node /opt/node
 COPY --from=swift-tools /bulwark /opt/bulwark
+COPY --from=swift-tools /luaparse /opt/luaparse
 COPY zagware-cbom.py /opt/zagware-cbom.py
 COPY shell-cbom.py /opt/shell-cbom.py
 COPY powershell-cbom.ps1 /opt/powershell-cbom.ps1
 COPY swift-cbom.py /opt/swift-cbom.py
+COPY lua-cbom.js /opt/lua-cbom.js
 ENV CBOMKIT_JAVA_JAR_DIR=/cbomkit-action/java/scan
 ENV PATH="/opt/rust/bin:${PATH}" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 ADD --checksum=sha256:5e4960e692569f487331709aa112c9ef04428be97de267188e0f5fcf5fe5d47c --chmod=755 https://github.com/cdxgen/cdxgen/releases/download/v13.9.0/cdxgen-linux-amd64 /usr/local/bin/cdxgen

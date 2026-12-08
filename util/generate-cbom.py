@@ -36,6 +36,7 @@ ENGINES = {
     "swift-partial": ("bulwark-scan", "1.0.0+0b5215a8"),
     "cython-python": ("zagware-scanner", "3.9.1+088da097"),
     "lua-partial": ("luaparse", "0.3.1"),
+    "perl-partial": ("tree-sitter-perl", "2.1.2"),
     "javascript": ("cdxgen", "13.9.0"),
     "typescript": ("cdxgen", "13.9.0"),
     "rust": ("Rusi", "4.4.0"),
@@ -57,7 +58,7 @@ EXTENSIONS = {
     ".cxx": "c++", ".hpp": "c++", ".hh": "c++", ".hxx": "c++", ".C": "c++",
     ".cs": "csharp", ".rb": "ruby", ".php": "php",
     ".kt": "kotlin", ".kts": "kotlin", ".scala": "scala", ".swift": "swift",
-    ".sh": "shell", ".bash": "shell", ".pl": "perl", ".ex": "elixir",
+    ".sh": "shell", ".bash": "shell", ".pl": "perl", ".pm": "perl", ".ex": "elixir",
     ".exs": "elixir", ".erl": "erlang", ".hs": "haskell", ".lua": "lua",
     ".r": "r", ".R": "r", ".vue": "vue", ".svelte": "svelte",
     ".ps1": "powershell", ".psm1": "powershell", ".cu": "cuda", ".cuh": "cuda",
@@ -92,6 +93,7 @@ LIMITATIONS = (
     "Swift uses selected API patterns; dynamic and unsupported crypto APIs are not covered. "
     "Cython scans only files valid as Python; Cython-specific syntax is not covered. "
     "Lua scans selected literal OpenSSL digest and cipher constructors only. "
+    "Perl scans selected fully qualified Digest::SHA, Digest::MD5 and Crypt::CBC calls only. "
     "Unrecognised source extensions and unsupported crypto APIs may be missed."
 )
 
@@ -529,6 +531,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     powershell_counts = None
     swift_counts = None
     lua_counts = None
+    perl_counts = None
     for index, (language, document) in enumerate(documents):
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
@@ -569,6 +572,12 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
             if (not isinstance(lua_counts, dict) or set(lua_counts) != {"scanned", "parse-error", "too-large"}
                     or any(type(value) is not int or value < 0 for value in lua_counts.values())):
                 raise ValueError("lua: invalid file counts")
+        if language == "perl-partial":
+            props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
+            perl_counts = json.loads(props["cncf:cbom:perlFileCounts"])
+            if (not isinstance(perl_counts, dict) or set(perl_counts) != {"scanned", "parse-error", "too-large"}
+                    or any(type(value) is not int or value < 0 for value in perl_counts.values())):
+                raise ValueError("perl: invalid file counts")
         mapping = {}
 
         def find_refs(value):
@@ -658,6 +667,8 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         properties["cncf:cbom:swiftFileCounts"] = json.dumps(swift_counts, sort_keys=True)
     if lua_counts is not None:
         properties["cncf:cbom:luaFileCounts"] = json.dumps(lua_counts, sort_keys=True)
+    if perl_counts is not None:
+        properties["cncf:cbom:perlFileCounts"] = json.dumps(perl_counts, sort_keys=True)
     if unscanned:
         properties["cncf:cbom:unscannedLanguages"] = json.dumps(unscanned)
     if recovery:
@@ -733,6 +744,8 @@ def scan(source, language, image_id, output, timeout=600):
         command += ["--entrypoint", "/usr/bin/python3.11", image_id, "/opt/swift-cbom.py"]
     elif language == "lua-partial":
         command += ["--entrypoint", "/opt/node/bin/node", image_id, "/opt/lua-cbom.js"]
+    elif language == "perl-partial":
+        command += ["--entrypoint", "/usr/bin/python3.11", image_id, "/opt/perl-cbom.py"]
     elif language in ("go-zagware", "notebook-python", "cython-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
         command += [
             "--entrypoint", "/usr/bin/python3.11", image_id,
@@ -900,6 +913,8 @@ def main():
             selected.append("cython-python")
         if "lua" in detected:
             selected.append("lua-partial")
+        if "perl" in detected:
+            selected.append("perl-partial")
         if "objective-c/matlab" in detected and "c" not in selected:
             selected.append("c")
         if set(selected) & {"c++", "c/c++", "objective-c++"}:
@@ -964,6 +979,7 @@ def main():
             for language, languages in (("c", {"c", "c++", "c/c++", "objective-c++", "objective-c/matlab"}),
                                         ("cuda-partial", {"cuda", "c/c++", "c++"}),
                                         ("powershell-partial", {"powershell"}),
+                                        ("perl-partial", {"perl"}),
                                         ("kotlin", {"kotlin"}), ("shell", {"shell"}),
                                         ("ruby", {"ruby"}), ("php", {"php"})):
                 if language in selected:

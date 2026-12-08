@@ -199,6 +199,32 @@ def main():
         bom, result = generate(cython, directory, "cython-unsupported")
         assert bom is None and result["status"] == "unsupported"
         assert result["cython_files"] == {"unsupported-syntax": 2}
+        lua = directory / "lua"
+        (lua / "nested").mkdir(parents=True)
+        (lua / "nested/main.lua").write_text(
+            'local digest = require("openssl.digest")\n'
+            'local cipher = require("openssl.cipher")\n'
+            'digest.new("sha256")\ncipher.new("aes-256-gcm")\n'
+            'print("digest.new(\\"md5\\")")\n-- digest.new("md5")\n')
+        (lua / "invalid.lua").write_text("local =\n")
+        (lua / "large.lua").write_text("x" * (1024 * 1024 + 1))
+        bom, result = generate(lua, directory, "lua")
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["lua"]
+        check_positive(bom, result, "lua")
+        assert "MD5" not in {c["name"] for c in bom["components"]}
+        assert any(o["location"] == "nested/main.lua" for c in bom["components"]
+                   for o in c.get("evidence", {}).get("occurrences", []))
+        counts = next(p["value"] for p in bom["metadata"]["properties"]
+                      if p["name"] == "cncf:cbom:luaFileCounts")
+        assert json.loads(counts) == {"scanned": 1, "parse-error": 1, "too-large": 1}
+        (lua / "nested/main.lua").write_text(
+            'local digest = require("openssl.digest")\ndigest = something_else\n'
+            'digest.new("sha256")\nprint("cipher.new(\\"aes-256-gcm\\")")\n'
+            'local cipher = require("openssl.cipher")\n'
+            'function test(cipher) cipher.new("aes-256-gcm") end\n')
+        bom, result = generate(lua, directory, "lua-negative")
+        assert result["status"] == "partial" and result["crypto_assets"] == 0
+        assert result["zero_findings"] is None
         objc = directory / "objc"
         objc.mkdir()
         (objc / "main.m").write_text(
@@ -318,7 +344,7 @@ def main():
             print(f"{language}: crypto-free fixture reports zero findings", flush=True)
         unsupported = directory / "unsupported"
         unsupported.mkdir()
-        (unsupported / "main.lua").write_text('print("hello")\n')
+        (unsupported / "main.pl").write_text("print 'hello';\n")
         bom, result = generate(unsupported, directory, "unsupported")
         assert bom is None and result["status"] == "unsupported"
         print("negative and unsupported fixtures: distinct outcomes", flush=True)

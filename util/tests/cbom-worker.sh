@@ -53,9 +53,16 @@ if bash "$ROOT/util/cbom-worker.sh" "$TMP/plan.jsonl" 0 1 >"$TMP/log" 2>&1; then
   echo "Expected failing scanner to fail worker"; exit 1
 fi
 jq -e '.uploaded == 1 and .failed == ["example/broken@v1.0.0"] and .unsupported == ["example/unsupported@v1.0.0"] and .skipped == ["example/skipped@v1.0.0"] and .partial == ["example/good@v1.0.0"] and (.zero_findings|length)==1' "$CBOM_RESULT_FILE"
+grep -q '::notice title=cbom-unsupported::example/unsupported@v1.0.0' "$TMP/log"
+grep -q '::notice title=cbom-skipped::example/skipped@v1.0.0' "$TMP/log"
 grep -q 'parent/good/1.0.0/parent_good_1_0_0_cbom.json' "$CALLS"
 ! grep -q '_spdx.json' "$CALLS"
 [[ "$(grep -c '^s3api put-object ' "$CALLS")" -eq 1 ]]
+for repo in unsupported skipped; do
+  jq -c --arg repo "$repo" 'select(.repo==$repo)' "$TMP/plan.jsonl" >"$TMP/no-scanner.jsonl"
+  bash "$ROOT/util/cbom-worker.sh" "$TMP/no-scanner.jsonl" 0 1 >"$TMP/no-scanner.log" 2>&1
+  jq -e --arg repo "$repo" '.uploaded == 0 and (.failed | length) == 0 and .items[0].status == $repo' "$CBOM_RESULT_FILE"
+done
 grep -q 'refs/tags/v1.0.0^{commit}' "$CALLS"
 grep -q 'refs/tags/v1.0.0:refs/tags/v1.0.0' "$CALLS"
 # Independent round-robin shards cover all items, including after a scanner failure.

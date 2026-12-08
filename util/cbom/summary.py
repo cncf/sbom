@@ -3,6 +3,7 @@
 
 import json
 import os
+from collections import Counter
 from pathlib import Path
 import sys
 
@@ -27,6 +28,15 @@ def summarize(directory, workers, planned, job_result):
             print(f"\n#### {key.title()}\n")
             for item in outcomes[key]:
                 print(f"- `{item}`")
+    missing_languages = Counter(
+        language for result in results for item in result["items"]
+        for language in set(item.get("unsupported_languages", [])))
+    if missing_languages:
+        print("\n#### Unsupported languages\n")
+        print("These counts overlap; unsupported languages do not fail a job.")
+        print("\n| Language | Releases |\n|----------|----------|")
+        for language, count in sorted(missing_languages.items(), key=lambda entry: (-entry[1], entry[0])):
+            print(f"| {language} | {count} |")
     processed = sum(len(result["items"]) for result in results)
     if processed != planned:
         print(f"\n::error::Expected {planned} results, received {processed}", file=sys.stderr)

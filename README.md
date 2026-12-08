@@ -662,6 +662,9 @@ an existing SPDX SBOM does not suppress missing CBOM work, and vice versa.
 The CBOM matrix depends only on planning, not the SBOM matrix, and has its own
 worker artifacts and summary. Failures are nonzero and do not stop other releases.
 Unsupported and skipped repositories are reported again when selected, not marked complete.
+They do not fail the job: workers emit notices and the summary counts unsupported
+languages across releases. Timeouts without successful recovery, scanner,
+checkout, validation and upload failures still fail the job.
 Partial CBOMs are uploaded and count as existing; after improving scanner
 coverage, use `force_regenerate=true` to replace them.
 

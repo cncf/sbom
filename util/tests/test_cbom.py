@@ -863,6 +863,18 @@ class SummaryTests(unittest.TestCase):
             (root / "worker-0.json").write_text(json.dumps(result))
             self.assertEqual(summary.summarize(root, 1, 3, "success"), 1)
 
+    def test_summary_counts_unsupported_languages_without_failure(self):
+        with tempfile.TemporaryDirectory() as work, contextlib.redirect_stdout(io.StringIO()) as output:
+            root = Path(work)
+            result = {"uploaded": 1, "failed": [], "unsupported": ["o/r@v1"],
+                      "skipped": [], "partial": ["o/p@v1"], "zero_findings": [],
+                      "items": [{"unsupported_languages": ["lua", "perl"]},
+                                {"unsupported_languages": ["lua"]}]}
+            (root / "worker-0.json").write_text(json.dumps(result))
+            self.assertEqual(summary.summarize(root, 1, 2, "success"), 0)
+            self.assertIn("| lua | 2 |", output.getvalue())
+            self.assertIn("| perl | 1 |", output.getvalue())
+
 
 class ValidationTests(unittest.TestCase):
     def test_schema_errors_do_not_echo_document_contents(self):

@@ -41,6 +41,7 @@ build_item() {
     --result "$TMP/item.json" || return 1
   status="$(jq -r .status "$TMP/item.json")"
   if [[ "$status" == unsupported || "$status" == skipped ]]; then
+    echo "::notice title=cbom-${status}::$owner/$repo@$tag: no CBOM uploaded; see the worker result for details"
     return 0
   fi
   version="$(sbom_version_of_tag "$tag")"

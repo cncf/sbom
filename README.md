@@ -631,6 +631,13 @@ disabled, a read-only source/root filesystem, dropped capabilities, two CPUs,
 6 GiB memory and a ten-minute per-engine timeout. CBOMkit's Java heap is capped
 at 5 GiB for Python and 4 GiB for other languages rather than its upstream
 16 GiB default.
+Zagware's C detector limits files to 1 MiB. If it inspects other C-family files
+but skips oversized files, the CBOM is partial and `cncf:cbom:zagwareCFileCounts`
+records inspected and oversized counts without paths. If no file is inspected,
+or a file is uninspected for another reason, the scan fails. Counts are also
+broken down by detected C-family language; a language whose files are all
+oversized is marked unscanned. Inspected counts include files the detector
+prefiltered without parsing.
 On a timeout, out-of-memory error, scanner exit 1 or a reported JavaScript
 analyzer failure, Go scans retry with the Zagware Go scanner, which reports
 uninspected source files as a failure. Java, Python, JavaScript and C# scans retry

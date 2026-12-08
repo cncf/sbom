@@ -79,6 +79,28 @@ def main():
             bom, result = generate(FIXTURES / language, directory, language)
             check_positive(bom, result, language)
             print(f"{language}: SHA-256, AES and source evidence found", flush=True)
+        c_partial = directory / "c-oversized"
+        shutil.copytree(FIXTURES / "c", c_partial)
+        (c_partial / "large.h").write_text("x" * (1024 * 1024 + 1))
+        bom, result = generate(c_partial, directory, "c-oversized")
+        check_positive(bom, result, "c")
+        properties = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+        assert result["status"] == "partial" and properties["cncf:cbom:coverage"] == "partial"
+        assert result["zagware_c_files"] == {
+            "scanned": 1, "too-large": 1, "languages": {
+                "c": {"scanned": 1, "too-large": 0},
+                "c/c++": {"scanned": 0, "too-large": 1}}}
+        assert result["unscanned_languages"] == ["c/c++"]
+        assert json.loads(properties["cncf:cbom:zagwareCFileCounts"]) == result["zagware_c_files"]
+        (c_partial / "main.c").write_text("int main(void) { return 0; }\n")
+        _, result = generate(c_partial, directory, "c-oversized-zero")
+        assert result["status"] == "partial" and result["zero_findings"] is None
+        (c_partial / "main.c").unlink()
+        try:
+            generate(c_partial, directory, "c-oversized-only")
+            raise AssertionError("all oversized C files accepted")
+        except subprocess.CalledProcessError:
+            pass
         shell_partial = directory / "shell-partial"
         shell_partial.mkdir()
         (shell_partial / "main.sh").write_text('openssl dgst "$algorithm" input\ngpg --encrypt input\n')

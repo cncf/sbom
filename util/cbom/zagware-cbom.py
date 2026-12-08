@@ -27,7 +27,9 @@ else:
         detections = detector.scan("/src", lambda _: False, stats)
 with open("/out/zagware-stats.json", "w", encoding="utf-8") as output:
     json.dump(stats, output)
-if stats.get("not_inspected"):
+missing = stats.get("not_inspected", [])
+if missing and not (name == "c" and all(item[1] == "too-large" for item in missing)
+                    and stats["files_seen"] > len(missing)):
     raise RuntimeError(f"{name}: {len(stats['not_inspected'])} source files not inspected")
 findings = [scanner._cbom_from_detection(item) for item in detections]
 if any(item is None for item in findings):

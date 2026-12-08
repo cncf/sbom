@@ -270,13 +270,15 @@ generate_ci_sbom() {
   jq -n --arg source "$root_spdx" --arg target "SPDXRef-Package-Waybill" \
     '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
 
-  local cbomkit_image cdxgen_url zagware_url go_url shfmt_url powershell_url
+  local cbomkit_image cdxgen_url zagware_url go_url shfmt_url powershell_url bulwark_url node_url
   cbomkit_image="$(sed -n 's/^FROM \(ghcr.io\/cbomkit\/cbomkit-action@[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   cdxgen_url="$(sed -n 's/.*\(https:\/\/github.com\/cdxgen\/cdxgen\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   zagware_url="$(sed -n 's/.*\(https:\/\/codeload.github.com\/zagware\/zagware-scanner\/tar.gz\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   go_url="$(sed -n 's/.*\(https:\/\/go.dev\/dl\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   shfmt_url="$(sed -n 's/.*\(https:\/\/github.com\/mvdan\/sh\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   powershell_url="$(sed -n 's/.*\(https:\/\/github.com\/PowerShell\/PowerShell\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  bulwark_url="$(sed -n 's/.*\(https:\/\/codeload.github.com\/Cloud-Strategy-Inc\/pqc-scanner\/tar.gz\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  node_url="$(sed -n 's/.*\(https:\/\/nodejs.org\/dist\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   package_json "SPDXRef-Package-CBOMkit" "CBOMkit-action" "${cbomkit_image##*@}" \
     "https://${cbomkit_image}" "Organization: PQCA" "https://github.com/cbomkit/cbomkit-action" \
     "APPLICATION" >> "$packages_file"
@@ -295,7 +297,12 @@ generate_ci_sbom() {
   package_json "SPDXRef-Package-PowerShell" "PowerShell" "$(cut -d/ -f8 <<<"$powershell_url")" \
     "$powershell_url" "Organization: Microsoft" "https://github.com/PowerShell/PowerShell" \
     "APPLICATION" >> "$packages_file"
-  for spdx_ref in SPDXRef-Package-CBOMkit SPDXRef-Package-cdxgen SPDXRef-Package-Zagware SPDXRef-Package-Go SPDXRef-Package-shfmt SPDXRef-Package-PowerShell; do
+  package_json "SPDXRef-Package-bulwark-scan" "bulwark-scan" "${bulwark_url##*/}" \
+    "$bulwark_url" "Organization: Cloud Strategy Inc." "https://github.com/Cloud-Strategy-Inc/pqc-scanner" \
+    "APPLICATION" >> "$packages_file"
+  package_json "SPDXRef-Package-Node" "Node.js" "$(cut -d/ -f5 <<<"$node_url")" \
+    "$node_url" "NOASSERTION" "https://nodejs.org/" "APPLICATION" >> "$packages_file"
+  for spdx_ref in SPDXRef-Package-CBOMkit SPDXRef-Package-cdxgen SPDXRef-Package-Zagware SPDXRef-Package-Go SPDXRef-Package-shfmt SPDXRef-Package-PowerShell SPDXRef-Package-bulwark-scan SPDXRef-Package-Node; do
     jq -n --arg source "$root_spdx" --arg target "$spdx_ref" \
       '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
   done

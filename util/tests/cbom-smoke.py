@@ -159,6 +159,46 @@ def main():
                       if p["name"] == "cncf:cbom:powershellFileCounts")
         assert json.loads(counts) == {"scanned": 0, "parse-error": 1, "too-large": 0}
         assert result["status"] == "partial" and result["zero_findings"] is None
+        swift = directory / "swift"
+        (swift / "Pods").mkdir(parents=True)
+        (swift / "Pods/main.swift").write_text(
+            'import CryptoKit\nlet digest = SHA256.hash(data: data)\n'
+            'let box = try AES.GCM.seal(data, using: key)\n'
+            'let secret = "PRIVATE_SOURCE_LITERAL"\n')
+        bom, result = generate(swift, directory, "swift")
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["swift"]
+        check_positive(bom, result, "swift")
+        assert "PRIVATE_SOURCE_LITERAL" not in json.dumps(bom)
+        assert any(o["location"] == "Pods/main.swift" for c in bom["components"]
+                   for o in c.get("evidence", {}).get("occurrences", []))
+        (swift / "Pods/main.swift").write_text('let message = "SHA256.hash(data: data)"\n')
+        bom, result = generate(swift, directory, "swift-negative")
+        assert result["status"] == "partial" and result["crypto_assets"] == 0
+        assert result["zero_findings"] is None
+        (swift / "Pods/main.swift").write_text("x" * (1024 * 1024 + 1))
+        bom, result = generate(swift, directory, "swift-oversized")
+        counts = next(p["value"] for p in bom["metadata"]["properties"]
+                      if p["name"] == "cncf:cbom:swiftFileCounts")
+        assert json.loads(counts) == {"scanned": 0, "unscanned": 1}
+        assert result["status"] == "partial" and result["zero_findings"] is None
+        cython = directory / "cython"
+        cython.mkdir()
+        (cython / "python.pyx").write_text((FIXTURES / "python/main.py").read_text())
+        (cython / "native.pyx").write_text("cdef int number = 1\n")
+        bom, result = generate(cython, directory, "cython")
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["cython"]
+        check_positive(bom, result, "cython")
+        assert result["cython_files"] == {"scanned": 1, "unsupported-syntax": 1}
+        assert any(o["location"] == "python.pyx" for c in bom["components"]
+                   for o in c.get("evidence", {}).get("occurrences", []))
+        (cython / "python.pyx").write_text("x = 1\n")
+        bom, result = generate(cython, directory, "cython-negative")
+        assert result["status"] == "partial" and result["crypto_assets"] == 0
+        assert result["zero_findings"] is None
+        (cython / "python.pyx").write_text("cdef int number = 2\n")
+        bom, result = generate(cython, directory, "cython-unsupported")
+        assert bom is None and result["status"] == "unsupported"
+        assert result["cython_files"] == {"unsupported-syntax": 2}
         objc = directory / "objc"
         objc.mkdir()
         (objc / "main.m").write_text(

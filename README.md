@@ -497,10 +497,8 @@ python3 -m unittest discover -s util/tests -p test_sandbox_applications.py
 ## Source CBOM generation
 
 The generation workflow can produce **CycloneDX 1.6 cryptographic inventories**
-in parallel with its existing software inventories. It uses CBOMkit-action 2.3.0
-for Go, Java and Python, cdxgen 13.9.0 for JavaScript/TypeScript,
-Rusi 4.4.0 for Rust, Dosai 5.0.0 for C# and a pinned Zagware scanner commit
-for C/C++, Ruby and PHP. CBOMkit, cdxgen, Dosai and Zagware produce CycloneDX. Rusi's JSON evidence is
+in parallel with its existing software inventories. The scanners and parsers
+used for each source language are listed below. Rusi's JSON evidence is
 translated into CycloneDX components without local crypto detection rules or
 invented OIDs/key sizes. Image digests and downloaded binary checksums are
 pinned in `util/cbom/Dockerfile`.
@@ -536,24 +534,29 @@ See [CNCF's policy](https://github.com/cncf/foundation/blob/main/policies-guidan
 and the integration-specific internal-tooling guidance in its
 [exception form](https://github.com/cncf/foundation/blob/main/.github/ISSUE_TEMPLATE/license-exception-request.yaml).
 
-### Other languages and mixed-language repositories
+### Scanners and libraries by source language
 
-| Source | Engine | Important limits |
-|--------|--------|------------------|
-| Go | CBOMkit; Zagware on recoverable failure | Known stdlib and selected `x/crypto` APIs; custom wrappers, standalone block-cipher setup and build-tag/platform variants can be missed |
-| Java | CBOMkit | JCA/Bouncy Castle detection; no build is run, so unresolved symbols reduce accuracy |
-| Python | CBOMkit | Primarily `cryptography` APIs, not every Python crypto library |
-| JavaScript / TypeScript | cdxgen | Source algorithm detection; only supported algorithm/OID mappings |
-| Rust | Rusi | Stable syntax backend; known crypto APIs; source index has no dependencies, upstream Cargo config or toolchain; macros, features and type resolution may be missed |
-| C# | Dosai | No build/restore; algorithm families can be less specific than source calls; source locations, operation symbols and crypto-misuse findings retained |
-| C/C++/Objective-C++, Kotlin, Ruby, PHP | Zagware | Token-based source patterns cover selected APIs; dynamic values, macros and unrecognised APIs can be missed; files over 1 MiB or past the per-file time limit fail the scan |
-| Shell | shfmt syntax tree and local command detector | Literal checksum commands and selected `openssl` digests/ciphers only; dynamic commands, sourced files, unrecognised OpenSSL invocations and calls to `gpg`, `ssh-keygen`, `age`, `sops` or `keytool` make the result partial. Other commands, options and APIs may be missed; parse failures and files over 1 MiB fail the scan |
-| PowerShell | PowerShell parser and local detector | Selected literal `Get-FileHash` and .NET SHA/AES calls only. PowerShell remains unsupported/partial because other crypto APIs and dynamic calls are not covered; unparsed and oversized files are counted in `cncf:cbom:powershellFileCounts`. |
-| Swift | bulwark-scan | Selected CryptoKit, Security and CommonCrypto source patterns. Swift remains unsupported/partial; dynamic or other APIs may be missed, and `cncf:cbom:swiftFileCounts` records skipped files. |
-| Cython | Zagware Python detector | Files valid as Python are scanned for Python crypto APIs; Cython-specific syntax is not covered. Cython remains unsupported/partial; `cncf:cbom:cythonFileCounts` records skipped files. |
-| Lua | luaparse and local detector | Selected literal OpenSSL digest and cipher constructors only; Lua remains unsupported/partial. Parse errors and oversized files are counted in `cncf:cbom:luaFileCounts`. |
-| Perl | tree-sitter-perl and local detector | Selected fully qualified `Digest::SHA`, `Digest::MD5` and literal `Crypt::CBC`/AES calls only; Perl remains unsupported/partial. Parse errors and oversized files are counted in `cncf:cbom:perlFileCounts`. |
-| CUDA, assembly and other recognised source languages | No complete source engine yet | Explicitly unsupported, not crypto-free |
+| Source | Scanner / parser and version | Important limits |
+|--------|--------------------------|------------------|
+| Go | [CBOMkit-action 2.3.0](https://github.com/cbomkit/cbomkit-action); [Zagware Go detector](https://github.com/zagware/zagware-scanner/tree/088da097354e79cb7f62875b42f0431048ec6a34) on recoverable failure | Known stdlib and selected `x/crypto` APIs; custom wrappers, standalone block-cipher setup and build-tag/platform variants can be missed |
+| Java | [CBOMkit-action 2.3.0](https://github.com/cbomkit/cbomkit-action) | JCA/Bouncy Castle detection; no build is run, so unresolved symbols reduce accuracy |
+| Python | [CBOMkit-action 2.3.0](https://github.com/cbomkit/cbomkit-action) | Primarily `cryptography` APIs, not every Python crypto library |
+| JavaScript / TypeScript | [cdxgen 13.9.0](https://github.com/cdxgen/cdxgen/tree/v13.9.0) | Source algorithm detection; only supported algorithm/OID mappings |
+| Rust | [Rusi 4.4.0](https://github.com/cdxgen/cdxgen-plugins-bin/tree/v4.4.0/thirdparty/rusi) | Stable syntax backend; source index has no dependencies, upstream Cargo config or toolchain; macros, features and type resolution may be missed |
+| C# | [Dosai 5.0.0](https://github.com/owasp-dep-scan/dosai/tree/v5.0.0) | No build/restore; algorithm families can be less specific than source calls; source locations, operation symbols and crypto-misuse findings retained |
+| C / C++ / Objective-C++, Kotlin, Ruby, PHP | [Zagware source detectors, commit `088da097`](https://github.com/zagware/zagware-scanner/tree/088da097354e79cb7f62875b42f0431048ec6a34) | Token-based patterns cover selected APIs; dynamic values, macros and unrecognised APIs can be missed; files over 1 MiB or past the per-file time limit fail the scan |
+| Shell | [shfmt 3.15.0](https://github.com/mvdan/sh/tree/v3.15.0) parser + [local detector](util/cbom/shell-cbom.py) | Literal checksum and selected `openssl` commands only; dynamic commands, sourced files, unrecognised OpenSSL invocations and other crypto tools make the result partial. Parse failures and files over 1 MiB fail the scan |
+| PowerShell | [PowerShell 7.7.0 parser](https://github.com/PowerShell/PowerShell/tree/v7.7.0) + [local detector](util/cbom/powershell-cbom.ps1) | Selected literal `Get-FileHash` and .NET SHA/AES calls only; unsupported/partial. Unparsed and oversized files are counted in `cncf:cbom:powershellFileCounts` |
+| Swift | [bulwark-scan 1.0.0, commit `0b5215a8`](https://github.com/Cloud-Strategy-Inc/pqc-scanner/tree/0b5215a86b1e7706313bad5375461e53836d99f0) | Selected CryptoKit, Security and CommonCrypto patterns; unsupported/partial. Dynamic or other APIs may be missed; `cncf:cbom:swiftFileCounts` records skipped files |
+| Cython | [Zagware Python detector, commit `088da097`](https://github.com/zagware/zagware-scanner/tree/088da097354e79cb7f62875b42f0431048ec6a34) | Only files valid as Python are scanned; Cython-specific syntax is not covered. Unsupported/partial; `cncf:cbom:cythonFileCounts` records skipped files |
+| Jupyter notebooks | [Zagware Python detector, commit `088da097`](https://github.com/zagware/zagware-scanner/tree/088da097354e79cb7f62875b42f0431048ec6a34) | Parseable Python cells only; other kernels, IPython syntax and cross-cell context remain unsupported/partial |
+| Lua | [luaparse 0.3.1](https://github.com/fstirlitz/luaparse/tree/v0.3.1) + [local detector](util/cbom/lua-cbom.js) | Selected literal OpenSSL digest and cipher constructors only; unsupported/partial. Parse errors and oversized files are counted in `cncf:cbom:luaFileCounts` |
+| Perl | [tree-sitter-perl 2.1.2](https://github.com/tree-sitter-perl/tree-sitter-perl) + [local detector](util/cbom/perl-cbom.py) | Selected fully qualified `Digest::SHA`, `Digest::MD5` and literal `Crypt::CBC`/AES calls only; unsupported/partial. Parse errors and oversized files are counted in `cncf:cbom:perlFileCounts` |
+| CUDA | [Zagware C detector, commit `088da097`](https://github.com/zagware/zagware-scanner/tree/088da097354e79cb7f62875b42f0431048ec6a34) | C/C++ API patterns only; CUDA-specific syntax and APIs remain unsupported/partial |
+| Objective-C / MATLAB (`.m`) | [Zagware C detector, commit `088da097`](https://github.com/zagware/zagware-scanner/tree/088da097354e79cb7f62875b42f0431048ec6a34) | C/Objective-C patterns are scanned; `.m` is ambiguous and MATLAB is not analyzed, so it remains unsupported/partial |
+| Assembly and other recognised source languages | No scanner configured | Explicitly unsupported, not crypto-free |
+
+### Mixed-language repositories
 
 Language discovery walks the release source tree, including nested modules.
 Each applicable engine/language runs; JS and TS share a single pass.

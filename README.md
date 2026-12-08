@@ -549,6 +549,8 @@ and the integration-specific internal-tooling guidance in its
 | C/C++/Objective-C++, Kotlin, Ruby, PHP | Zagware | Token-based source patterns cover selected APIs; dynamic values, macros and unrecognised APIs can be missed; files over 1 MiB or past the per-file time limit fail the scan |
 | Shell | shfmt syntax tree and local command detector | Literal checksum commands and selected `openssl` digests/ciphers only; dynamic commands, sourced files, unrecognised OpenSSL invocations and calls to `gpg`, `ssh-keygen`, `age`, `sops` or `keytool` make the result partial. Other commands, options and APIs may be missed; parse failures and files over 1 MiB fail the scan |
 | PowerShell | PowerShell parser and local detector | Selected literal `Get-FileHash` and .NET SHA/AES calls only. PowerShell remains unsupported/partial because other crypto APIs and dynamic calls are not covered; unparsed and oversized files are counted in `cncf:cbom:powershellFileCounts`. |
+| Swift | bulwark-scan | Selected CryptoKit, Security and CommonCrypto source patterns. Swift remains unsupported/partial; dynamic or other APIs may be missed, and `cncf:cbom:swiftFileCounts` records skipped files. |
+| Cython | Zagware Python detector | Files valid as Python are scanned for Python crypto APIs; Cython-specific syntax is not covered. Cython remains unsupported/partial; `cncf:cbom:cythonFileCounts` records skipped files. |
 | CUDA, assembly and other recognised source languages | No complete source engine yet | Explicitly unsupported, not crypto-free |
 
 Language discovery walks the release source tree, including nested modules.
@@ -721,6 +723,7 @@ unsupported language names, zero findings and scanner failure. Generated
 documents are schema-validated and checked for duplicate/dangling dependency
 references before upload.
 
+The Swift scanner bulwark-scan is AGPL-3.0-only and requires CNCF approval.
 The Zagware scanner declares Apache-2.0; its pinned source is unreleased and its
 licensing and operational fitness still require CNCF review. The other new
 scanner projects declare MIT; the Rust toolchain declares Apache-2.0

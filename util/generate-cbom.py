@@ -33,6 +33,8 @@ ENGINES = {
     "notebook-python": ("zagware-scanner", "3.9.1+088da097"),
     "cuda-partial": ("zagware-scanner", "3.9.1+088da097"),
     "powershell-partial": ("PowerShell", "7.7.0"),
+    "swift-partial": ("bulwark-scan", "1.0.0+0b5215a8"),
+    "cython-python": ("zagware-scanner", "3.9.1+088da097"),
     "javascript": ("cdxgen", "13.9.0"),
     "typescript": ("cdxgen", "13.9.0"),
     "rust": ("Rusi", "4.4.0"),
@@ -86,6 +88,8 @@ LIMITATIONS = (
     "Python notebook cells are analyzed individually; other kernels, IPython syntax and cross-cell resolution are not covered. "
     "CUDA receives C/C++ API pattern scanning only; CUDA-specific semantics are not covered. "
     "PowerShell scans selected static hash and AES calls; dynamic commands and other crypto APIs are not covered. "
+    "Swift uses selected API patterns; dynamic and unsupported crypto APIs are not covered. "
+    "Cython scans only files valid as Python; Cython-specific syntax is not covered. "
     "Unrecognised source extensions and unsupported crypto APIs may be missed."
 )
 
@@ -146,6 +150,39 @@ def stage_language(source, destination, languages, manifests=()):
         target = destination / path.relative_to(source)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
+
+
+def stage_swift(source, destination):
+    destination.mkdir()
+    locations = {}
+    for path in source_files(source):
+        if path.suffix == ".swift":
+            name = f"source-{len(locations):08d}.swift"
+            shutil.copyfile(path, destination / name)
+            locations[name] = path.relative_to(source).as_posix()
+    return locations
+
+
+def stage_cython(source, destination):
+    destination.mkdir()
+    locations, counts = {}, Counter()
+    for path in source_files(source):
+        if path.suffix not in (".pyx", ".pxd", ".pxi"):
+            continue
+        if path.stat().st_size > 1024 * 1024:
+            counts["oversized"] += 1
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+            ast.parse(text)
+        except (UnicodeError, SyntaxError, ValueError, RecursionError):
+            counts["unsupported-syntax"] += 1
+            continue
+        name = f"source-{len(locations):08d}.py"
+        (destination / name).write_text(text, encoding="utf-8")
+        locations[name] = path.relative_to(source).as_posix()
+        counts["staged"] += 1
+    return locations, counts
 
 
 def stage_notebooks(source, destination):
@@ -488,6 +525,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     shell_unresolved = 0
     rust_analyzed_files = None
     powershell_counts = None
+    swift_counts = None
     for index, (language, document) in enumerate(documents):
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
@@ -516,6 +554,12 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
                     or set(powershell_counts) != {"scanned", "parse-error", "too-large"}
                     or any(type(value) is not int or value < 0 for value in powershell_counts.values())):
                 raise ValueError("powershell: invalid file counts")
+        if language == "swift-partial":
+            props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
+            swift_counts = json.loads(props["cncf:cbom:swiftFileCounts"])
+            if (not isinstance(swift_counts, dict) or set(swift_counts) != {"scanned", "unscanned"}
+                    or any(type(value) is not int or value < 0 for value in swift_counts.values())):
+                raise ValueError("swift: invalid file counts")
         mapping = {}
 
         def find_refs(value):
@@ -601,6 +645,8 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         properties["cncf:cbom:rustAnalyzedFiles"] = str(rust_analyzed_files)
     if powershell_counts is not None:
         properties["cncf:cbom:powershellFileCounts"] = json.dumps(powershell_counts, sort_keys=True)
+    if swift_counts is not None:
+        properties["cncf:cbom:swiftFileCounts"] = json.dumps(swift_counts, sort_keys=True)
     if unscanned:
         properties["cncf:cbom:unscannedLanguages"] = json.dumps(unscanned)
     if recovery:
@@ -672,10 +718,12 @@ def scan(source, language, image_id, output, timeout=600):
     elif language == "powershell-partial":
         command += ["--entrypoint", "/opt/powershell/pwsh", image_id, "-NoProfile",
                     "-NonInteractive", "-File", "/opt/powershell-cbom.ps1"]
-    elif language in ("go-zagware", "notebook-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
+    elif language == "swift-partial":
+        command += ["--entrypoint", "/usr/bin/python3.11", image_id, "/opt/swift-cbom.py"]
+    elif language in ("go-zagware", "notebook-python", "cython-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
         command += [
             "--entrypoint", "/usr/bin/python3.11", image_id,
-            "/opt/zagware-cbom.py", {"go-zagware": "go", "notebook-python": "python",
+            "/opt/zagware-cbom.py", {"go-zagware": "go", "notebook-python": "python", "cython-python": "python",
                                       "cuda-partial": "cuda", "kotlin": "jvm"}.get(language, language),
         ]
     else:
@@ -714,7 +762,7 @@ def scan(source, language, image_id, output, timeout=600):
             if language == "python" and any(b"com.sonar.sslr.api.RecognitionException" in line for line in logs):
                 raise RecoverableScanError("python: source parser failed; raw logs withheld")
     if status:
-        if language in ("go-zagware", "notebook-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
+        if language in ("go-zagware", "notebook-python", "cython-python", "cuda-partial", "c", "kotlin", "ruby", "php"):
             stats_path = output / "zagware-stats.json"
             if stats_path.is_file():
                 stats = json.loads(stats_path.read_text())
@@ -833,6 +881,10 @@ def main():
             selected.append("cuda-partial")
         if "powershell" in detected:
             selected.append("powershell-partial")
+        if "swift" in detected:
+            selected.append("swift-partial")
+        if "cython" in detected:
+            selected.append("cython-python")
         if "objective-c/matlab" in detected and "c" not in selected:
             selected.append("c")
         if set(selected) & {"c++", "c/c++", "objective-c++"}:
@@ -860,6 +912,13 @@ def main():
                 if not notebook_locations:
                     selected.remove("notebook-python")
                 result["notebook_cells"] = dict(notebook_counts)
+            cython_source = Path(work, "cython-source")
+            cython_locations, cython_counts = {}, Counter()
+            if "cython-python" in selected:
+                cython_locations, cython_counts = stage_cython(staged, cython_source)
+                if not cython_locations:
+                    selected.remove("cython-python")
+                result["cython_files"] = dict(cython_counts)
             if not selected:
                 result["status"] = "unsupported"
                 print("::warning::No supported source languages; no CBOM generated", file=sys.stderr)
@@ -882,6 +941,8 @@ def main():
             go_source = Path(work, "go-source")
             if "go" in selected:
                 stage_language(staged, go_source, {"go"})
+            swift_source = Path(work, "swift-source")
+            swift_locations = stage_swift(staged, swift_source) if "swift-partial" in selected else {}
             zagware_sources = {}
             for language, languages in (("c", {"c", "c++", "c/c++", "objective-c++", "objective-c/matlab"}),
                                         ("cuda-partial", {"cuda", "c/c++", "c++"}),
@@ -896,8 +957,10 @@ def main():
                 output.mkdir()
                 scan_source = (rust_source if language == "rust" else
                                notebook_source if language == "notebook-python" else
+                               cython_source if language == "cython-python" else
                                javascript_source if language == "javascript" else
                                csharp_source if language == "csharp" else
+                               swift_source if language == "swift-partial" else
                                zagware_sources.get(language, cbomkit_source))
                 try:
                     document = scan(scan_source, language, image_id, output)
@@ -905,6 +968,12 @@ def main():
                         document = notebook_evidence(document, notebook_locations)
                         notebook_counts["scanned-cells"] = notebook_counts.pop("staged-cells")
                         result["notebook_cells"] = dict(notebook_counts)
+                    if language == "swift-partial":
+                        document = notebook_evidence(document, swift_locations)
+                    if language == "cython-python":
+                        document = notebook_evidence(document, cython_locations)
+                        cython_counts["scanned"] = cython_counts.pop("staged")
+                        result["cython_files"] = dict(cython_counts)
                     documents.append((language, document))
                 except RecoverableScanError as error:
                     if language == "go":
@@ -927,6 +996,10 @@ def main():
             bom["metadata"]["properties"].append({
                 "name": "cncf:cbom:notebookCellCounts",
                 "value": json.dumps(notebook_counts, sort_keys=True)})
+        if "cython" in detected:
+            bom["metadata"]["properties"].append({
+                "name": "cncf:cbom:cythonFileCounts",
+                "value": json.dumps(cython_counts, sort_keys=True)})
         bom["metadata"]["properties"].append({"name": "cncf:cbom:scannerImageID", "value": image_id})
         schema_dir = Path(os.environ.get("CBOM_SCHEMA_DIR", ROOT.parent / ".local/cbom/schema"))
         validate(bom, schema_dir)

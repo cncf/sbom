@@ -225,6 +225,29 @@ def main():
         bom, result = generate(lua, directory, "lua-negative")
         assert result["status"] == "partial" and result["crypto_assets"] == 0
         assert result["zero_findings"] is None
+        perl = directory / "perl"
+        (perl / "nested").mkdir(parents=True)
+        (perl / "nested/main.pm").write_text(
+            'my $hash = Digest::SHA::sha256_hex($data);\n'
+            "my $cipher = Crypt::CBC->new(-cipher => 'Crypt::Cipher::AES');\n"
+            "my $msg = 'Digest::MD5::md5($x)';\n# Digest::MD5::md5($x)\n")
+        (perl / "invalid.pl").write_text("my = ;\n")
+        (perl / "large.pl").write_text("x" * (1024 * 1024 + 1))
+        bom, result = generate(perl, directory, "perl")
+        assert result["status"] == "partial" and result["unsupported_languages"] == ["perl"]
+        check_positive(bom, result, "perl")
+        assert "MD5" not in {c["name"] for c in bom["components"]}
+        assert any(o["location"] == "nested/main.pm" for c in bom["components"]
+                   for o in c.get("evidence", {}).get("occurrences", []))
+        counts = next(p["value"] for p in bom["metadata"]["properties"]
+                      if p["name"] == "cncf:cbom:perlFileCounts")
+        assert json.loads(counts) == {"scanned": 1, "parse-error": 1, "too-large": 1}
+        (perl / "nested/main.pm").write_text(
+            "my $msg = 'Digest::SHA::sha256($x)';\n"
+            "my $cipher = Crypt::CBC->new(-cipher => $dynamic);\n")
+        bom, result = generate(perl, directory, "perl-negative")
+        assert result["status"] == "partial" and result["crypto_assets"] == 0
+        assert result["zero_findings"] is None
         objc = directory / "objc"
         objc.mkdir()
         (objc / "main.m").write_text(
@@ -344,7 +367,7 @@ def main():
             print(f"{language}: crypto-free fixture reports zero findings", flush=True)
         unsupported = directory / "unsupported"
         unsupported.mkdir()
-        (unsupported / "main.pl").write_text("print 'hello';\n")
+        (unsupported / "main.tcl").write_text("puts hello\n")
         bom, result = generate(unsupported, directory, "unsupported")
         assert bom is None and result["status"] == "unsupported"
         print("negative and unsupported fixtures: distinct outcomes", flush=True)

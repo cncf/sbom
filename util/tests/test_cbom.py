@@ -312,7 +312,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(producer["dependsOn"], ["javascript:sha"])
 
     def test_unsupported_project_writes_status_not_fake_cbom(self):
-        for extension in (".pl",):
+        for extension in (".tcl",):
             with self.subTest(extension=extension), tempfile.TemporaryDirectory() as work:
                 root = Path(work)
                 (root / ("main" + extension)).touch()
@@ -345,7 +345,7 @@ class CoverageTests(unittest.TestCase):
             (root / "charts").mkdir()
             (root / "charts/Chart.yaml").write_text("apiVersion: v2\nname: chart\n")
             (root / ".github").mkdir()
-            (root / ".github/ci.pl").write_text("print 'ci';\n")
+            (root / ".github/ci.tcl").write_text("puts ci\n")
             args = ["generate-cbom.py", "--source", work, "--owner", "o", "--repo", "r",
                     "--tag", "v1", "--commit", "a" * 40, "--output", str(root / "cbom.json"),
                     "--result", str(root / "status.json")]
@@ -367,7 +367,7 @@ class CoverageTests(unittest.TestCase):
                 self.assertEqual(cbom.main(), 0)
             self.assertEqual(json.loads((root / "status.json").read_text())["status"], "unsupported")
             (root / "charts/Chart.yaml").touch()
-            (root / "main.pl").touch()
+            (root / "main.tcl").touch()
             with patch("sys.argv", args), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(cbom.main(), 0)
             self.assertEqual(json.loads((root / "status.json").read_text())["status"], "unsupported")

@@ -4,8 +4,12 @@ FROM registry.access.redhat.com/ubi9/openjdk-21@sha256:c678250a86ac195d85e42ecdb
 ADD --checksum=sha256:85c8a89c7e1414100223aa711922bdf4828d006c8f3b3f02fc0cbf72d98b8c48 https://codeload.github.com/Cloud-Strategy-Inc/pqc-scanner/tar.gz/0b5215a86b1e7706313bad5375461e53836d99f0 /tmp/bulwark.tar.gz
 ADD --checksum=sha256:863752aa039a960ac41123a5faf92618b2307b337555323dfa94227fe4b82a83 https://codeload.github.com/fstirlitz/luaparse/tar.gz/fa4ba476841b9ca4891848dfe96e42336f54f932 /tmp/luaparse.tar.gz
 ADD --checksum=sha256:2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369 https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz /tmp/node.tar.xz
+ADD --checksum=sha256:5fd60905d44b4aeb4c8e60ebdc60afba0eb5023cfc826b8c0a60ddc40e75225f https://files.pythonhosted.org/packages/55/12/96c6f72fe360092227f4f3a3b3b6d6997618cdf5bffc849f37a2763fdd78/tree_sitter-0.27.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl /tmp/tree_sitter.whl
+ADD --checksum=sha256:16ee007f60fb7d089dc87bc18ba5e9e2c13059194fe6f2948f9b0e865274aa95 https://files.pythonhosted.org/packages/8d/92/4bace0357a61bc5490e737da3863ec407e2f41a5e09d01333c0a27110756/tree_sitter_perl-2.1.2-cp39-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl /tmp/tree_sitter_perl.whl
 USER root
-RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 xz && mkdir /node /bulwark \
+RUN microdnf install -y gzip-1.12-2.el9_8.x86_64 xz python3.11-3.11.13-10.el9_8.x86_64 && mkdir /node /bulwark /tree-sitter \
+    && python3.11 -m zipfile -e /tmp/tree_sitter.whl /tree-sitter \
+    && python3.11 -m zipfile -e /tmp/tree_sitter_perl.whl /tree-sitter \
     && tar -xJf /tmp/node.tar.xz -C /node --strip-components=1 node-v24.23.0-linux-x64/bin/node \
     && tar -xzf /tmp/bulwark.tar.gz -C /bulwark --strip-components=2 \
        pqc-scanner-0b5215a86b1e7706313bad5375461e53836d99f0/dist/cli.cjs \
@@ -49,11 +53,13 @@ COPY --from=powershell /powershell /opt/powershell
 COPY --from=swift-tools /node /opt/node
 COPY --from=swift-tools /bulwark /opt/bulwark
 COPY --from=swift-tools /luaparse /opt/luaparse
+COPY --from=swift-tools /tree-sitter /opt/tree-sitter
 COPY zagware-cbom.py /opt/zagware-cbom.py
 COPY shell-cbom.py /opt/shell-cbom.py
 COPY powershell-cbom.ps1 /opt/powershell-cbom.ps1
 COPY swift-cbom.py /opt/swift-cbom.py
 COPY lua-cbom.js /opt/lua-cbom.js
+COPY perl-cbom.py /opt/perl-cbom.py
 ENV CBOMKIT_JAVA_JAR_DIR=/cbomkit-action/java/scan
 ENV PATH="/opt/rust/bin:${PATH}" DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 ADD --checksum=sha256:5e4960e692569f487331709aa112c9ef04428be97de267188e0f5fcf5fe5d47c --chmod=755 https://github.com/cdxgen/cdxgen/releases/download/v13.9.0/cdxgen-linux-amd64 /usr/local/bin/cdxgen

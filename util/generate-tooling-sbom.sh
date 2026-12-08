@@ -270,7 +270,7 @@ generate_ci_sbom() {
   jq -n --arg source "$root_spdx" --arg target "SPDXRef-Package-Waybill" \
     '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
 
-  local cbomkit_image cdxgen_url zagware_url go_url shfmt_url powershell_url bulwark_url node_url luaparse_url
+  local cbomkit_image cdxgen_url zagware_url go_url shfmt_url powershell_url bulwark_url node_url luaparse_url tree_sitter_url tree_sitter_perl_url
   cbomkit_image="$(sed -n 's/^FROM \(ghcr.io\/cbomkit\/cbomkit-action@[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   cdxgen_url="$(sed -n 's/.*\(https:\/\/github.com\/cdxgen\/cdxgen\/releases\/download\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   zagware_url="$(sed -n 's/.*\(https:\/\/codeload.github.com\/zagware\/zagware-scanner\/tar.gz\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
@@ -280,6 +280,8 @@ generate_ci_sbom() {
   bulwark_url="$(sed -n 's/.*\(https:\/\/codeload.github.com\/Cloud-Strategy-Inc\/pqc-scanner\/tar.gz\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   node_url="$(sed -n 's/.*\(https:\/\/nodejs.org\/dist\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   luaparse_url="$(sed -n 's/.*\(https:\/\/codeload.github.com\/fstirlitz\/luaparse\/tar.gz\/[^ ]*\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  tree_sitter_url="$(sed -n 's/.*\(https:\/\/files.pythonhosted.org\/[^ ]*\/tree_sitter-0[^ ]*\.whl\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
+  tree_sitter_perl_url="$(sed -n 's/.*\(https:\/\/files.pythonhosted.org\/[^ ]*\/tree_sitter_perl-[^ ]*\.whl\).*/\1/p' "$ROOT_DIR/util/cbom/Dockerfile")"
   package_json "SPDXRef-Package-CBOMkit" "CBOMkit-action" "${cbomkit_image##*@}" \
     "https://${cbomkit_image}" "Organization: PQCA" "https://github.com/cbomkit/cbomkit-action" \
     "APPLICATION" >> "$packages_file"
@@ -305,7 +307,11 @@ generate_ci_sbom() {
     "$node_url" "NOASSERTION" "https://nodejs.org/" "APPLICATION" >> "$packages_file"
   package_json "SPDXRef-Package-luaparse" "luaparse" "${luaparse_url##*/}" \
     "$luaparse_url" "NOASSERTION" "https://github.com/fstirlitz/luaparse" "APPLICATION" >> "$packages_file"
-  for spdx_ref in SPDXRef-Package-CBOMkit SPDXRef-Package-cdxgen SPDXRef-Package-Zagware SPDXRef-Package-Go SPDXRef-Package-shfmt SPDXRef-Package-PowerShell SPDXRef-Package-bulwark-scan SPDXRef-Package-Node SPDXRef-Package-luaparse; do
+  package_json "SPDXRef-Package-tree-sitter" "tree-sitter" "0.27.0" \
+    "$tree_sitter_url" "NOASSERTION" "https://github.com/tree-sitter/py-tree-sitter" "LIBRARY" >> "$packages_file"
+  package_json "SPDXRef-Package-tree-sitter-perl" "tree-sitter-perl" "2.1.2" \
+    "$tree_sitter_perl_url" "NOASSERTION" "https://github.com/tree-sitter-perl/tree-sitter-perl" "LIBRARY" >> "$packages_file"
+  for spdx_ref in SPDXRef-Package-CBOMkit SPDXRef-Package-cdxgen SPDXRef-Package-Zagware SPDXRef-Package-Go SPDXRef-Package-shfmt SPDXRef-Package-PowerShell SPDXRef-Package-bulwark-scan SPDXRef-Package-Node SPDXRef-Package-luaparse SPDXRef-Package-tree-sitter SPDXRef-Package-tree-sitter-perl; do
     jq -n --arg source "$root_spdx" --arg target "$spdx_ref" \
       '{spdxElementId:$source, relationshipType:"DEPENDS_ON", relatedSpdxElement:$target}' >> "$relationships_file"
   done

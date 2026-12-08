@@ -532,6 +532,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
     swift_counts = None
     lua_counts = None
     perl_counts = None
+    zagware_c_counts = None
     for index, (language, document) in enumerate(documents):
         if document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.6":
             raise ValueError(f"{language}: expected CycloneDX 1.6")
@@ -553,6 +554,23 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
                     or type(value) is not int or value < 0 for key, value in shell_categories.items())
                     or sum(shell_categories.values()) != shell_unresolved):
                 raise ValueError("shell: invalid unresolved-command counts")
+        if language == "c":
+            props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
+            if "cncf:cbom:zagwareCFileCounts" in props:
+                zagware_c_counts = json.loads(props["cncf:cbom:zagwareCFileCounts"])
+                if (not isinstance(zagware_c_counts, dict)
+                        or set(zagware_c_counts) != {"scanned", "too-large", "languages"}
+                        or any(type(zagware_c_counts[key]) is not int or zagware_c_counts[key] < 0
+                               for key in ("scanned", "too-large"))
+                        or not isinstance(zagware_c_counts["languages"], dict)
+                        or any(key not in {"c", "c++", "c/c++", "objective-c++", "objective-c/matlab"}
+                               or not isinstance(counts, dict) or set(counts) != {"scanned", "too-large"}
+                               or any(type(value) is not int or value < 0 for value in counts.values())
+                               for key, counts in zagware_c_counts["languages"].items())
+                        or any(sum(counts[key] for counts in zagware_c_counts["languages"].values())
+                               != zagware_c_counts[key] for key in ("scanned", "too-large"))
+                        or not zagware_c_counts["scanned"] or not zagware_c_counts["too-large"]):
+                    raise ValueError("c: invalid file counts")
         if language == "powershell-partial":
             props = {p["name"]: p["value"] for p in document.get("metadata", {}).get("properties", [])}
             powershell_counts = json.loads(props["cncf:cbom:powershellFileCounts"])
@@ -639,6 +657,10 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
                                        else ["go"] if key == "go-zagware" else [key]) if language in detected
                       and not (key == "rust" and rust_analyzed_files == 0)})
     unscanned = ["rust"] if "rust" in detected and rust_analyzed_files == 0 else []
+    if zagware_c_counts:
+        unscanned.extend(language for language, counts in zagware_c_counts["languages"].items()
+                         if language in scanned and counts["scanned"] == 0)
+        scanned = [language for language in scanned if language not in unscanned]
     if recovery:
         unscanned.extend(language for info in recovery.values()
                          for language, counts in info["languages"].items()
@@ -646,7 +668,7 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         scanned = [language for language in scanned if language not in unscanned]
     unsupported = sorted(set(detected) - set(scanned) - set(unscanned))
     properties = {
-        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics or recovery or shell_unresolved else "source-only",
+        "cncf:cbom:coverage": "partial" if unsupported or rust_diagnostics or recovery or shell_unresolved or zagware_c_counts else "source-only",
         "cncf:cbom:detectedLanguages": json.dumps(detected),
         "cncf:cbom:scannedLanguages": json.dumps(scanned),
         "cncf:cbom:unsupportedLanguages": json.dumps(unsupported),
@@ -669,6 +691,8 @@ def merge(documents, owner, repo, tag, commit, project, detected, recovery=None)
         properties["cncf:cbom:luaFileCounts"] = json.dumps(lua_counts, sort_keys=True)
     if perl_counts is not None:
         properties["cncf:cbom:perlFileCounts"] = json.dumps(perl_counts, sort_keys=True)
+    if zagware_c_counts is not None:
+        properties["cncf:cbom:zagwareCFileCounts"] = json.dumps(zagware_c_counts, sort_keys=True)
     if unscanned:
         properties["cncf:cbom:unscannedLanguages"] = json.dumps(unscanned)
     if recovery:
@@ -809,6 +833,31 @@ def scan(source, language, image_id, output, timeout=600):
     document = json.loads(path.read_text())
     if not isinstance(document, dict):
         raise ValueError(f"{language}: scanner output must be an object")
+    if language == "c":
+        stats = json.loads((output / "zagware-stats.json").read_text())
+        missing = stats.get("not_inspected", [])
+        if missing:
+            if (not isinstance(missing, list)
+                    or any(not isinstance(item, list) or len(item) != 2 or item[1] != "too-large"
+                           for item in missing)
+                    or type(stats.get("files_seen")) is not int or stats["files_seen"] <= len(missing)):
+                raise ValueError("c: invalid uninspected file statistics")
+            paths = {str(item.relative_to(source)): EXTENSIONS[item.suffix] for item in source_files(source)
+                     if EXTENSIONS.get(item.suffix) in {"c", "c++", "c/c++", "objective-c++", "objective-c/matlab"}}
+            missed_paths = [item[0] for item in missing]
+            if (len(paths) != stats["files_seen"] or any(not isinstance(item, str) or item not in paths
+                                                         for item in missed_paths)
+                    or len(set(missed_paths)) != len(missed_paths)):
+                raise ValueError("c: invalid uninspected file statistics")
+            missed = set(missed_paths)
+            languages = {}
+            for name, kind in paths.items():
+                counts = languages.setdefault(kind, {"scanned": 0, "too-large": 0})
+                counts["too-large" if name in missed else "scanned"] += 1
+            counts = {"scanned": stats["files_seen"] - len(missing), "too-large": len(missing),
+                      "languages": languages}
+            document.setdefault("metadata", {}).setdefault("properties", []).append({
+                "name": "cncf:cbom:zagwareCFileCounts", "value": json.dumps(counts, sort_keys=True)})
     if language == "rust":
         return rust_document(document)
     if language == "csharp":
@@ -1048,6 +1097,10 @@ def main():
             result["unscanned_languages"] = unscanned
         if recovery:
             result["partitioned_scans"] = recovery
+        zagware_c_counts = next((json.loads(p["value"]) for p in bom["metadata"]["properties"]
+                                 if p["name"] == "cncf:cbom:zagwareCFileCounts"), None)
+        if zagware_c_counts:
+            result["zagware_c_files"] = zagware_c_counts
         result.update(status="partial" if coverage == "partial" else "generated",
                       crypto_assets=count, zero_findings=None if not count and coverage == "partial" else count == 0)
         write_json(args.output, bom)

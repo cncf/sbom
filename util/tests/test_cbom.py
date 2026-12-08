@@ -491,6 +491,7 @@ class CoverageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)
             (output / "cbom.json").write_text(json.dumps(document()))
+            (output / "zagware-stats.json").write_text('{"files_seen": 1}')
             (output / "reachables.json").write_text("[]")
             (output / "usages.json").write_text('{"objectSlices":[],"userDefinedTypes":[]}')
             for language in ("go", "go-zagware", "java", "python", "javascript", "csharp", "c", "kotlin", "shell", "ruby", "php"):
@@ -527,6 +528,37 @@ class CoverageTests(unittest.TestCase):
                 process.return_value.wait.return_value = 1
                 with self.assertRaisesRegex(RuntimeError, "^ruby: 1 source files not inspected; raw details withheld$"):
                     cbom.scan(Path("/source"), "ruby", "sha256:fixed", output)
+
+    def test_c_oversized_files_report_partial_without_disclosing_paths(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work)
+            source = output / "source"
+            source.mkdir()
+            (source / "main.c").touch()
+            (source / "other.c").touch()
+            (source / "large.h").touch()
+            (output / "cbom.json").write_text(json.dumps(document()))
+            (output / "zagware-stats.json").write_text(json.dumps({
+                "files_seen": 3, "not_inspected": [["large.h", "too-large"]]}))
+            with patch.object(cbom.subprocess, "Popen") as process:
+                process.return_value.wait.return_value = 0
+                scanned = cbom.scan(source, "c", "sha256:fixed", output)
+            bom = cbom.merge([("c", scanned)], "o", "r", "v1", "a" * 40, "", ["c", "c/c++"])
+            props = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+            self.assertEqual(props["cncf:cbom:coverage"], "partial")
+            self.assertEqual(json.loads(props["cncf:cbom:zagwareCFileCounts"]),
+                             {"scanned": 2, "too-large": 1, "languages": {
+                                 "c": {"scanned": 2, "too-large": 0},
+                                 "c/c++": {"scanned": 0, "too-large": 1}}})
+            self.assertEqual(json.loads(props["cncf:cbom:unscannedLanguages"]), ["c/c++"])
+            self.assertNotIn("large.h", json.dumps(bom))
+            for stats in ({"files_seen": 1, "not_inspected": [["large.h", "too-large"]]},
+                          {"files_seen": 2, "not_inspected": [["bad.h", "unreadable"]]}):
+                (output / "zagware-stats.json").write_text(json.dumps(stats))
+                with patch.object(cbom.subprocess, "Popen") as process:
+                    process.return_value.wait.return_value = 0
+                    with self.assertRaisesRegex(ValueError, "invalid uninspected"):
+                        cbom.scan(source, "c", "sha256:fixed", output)
 
     def test_scanner_reports_heap_failure_without_source_logs(self):
         def start(*args, **kwargs):

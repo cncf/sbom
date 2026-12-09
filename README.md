@@ -517,6 +517,8 @@ the same dependencies and runs source-scanner fixtures. If this preflight fails,
 no CBOM workers start and the summary points to the failed preflight. The
 runner setup installs `python3-venv` when Python lacks `ensurepip`, and checks
 Docker, the pinned scanner image, schemas and AWS CLI before scanning. This
+installation retries a failed package index update up to four times with
+bounded delays; persistent failures still stop the job. The
 check is repeated on trusted pushes to the upstream repository; it does not
 run untrusted fork PR code on the self-hosted runner.
 

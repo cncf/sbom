@@ -4,7 +4,19 @@ set -euo pipefail
 
 if ! python3 -c 'import ensurepip' >/dev/null 2>&1; then
   echo "Installing python3-venv for the runner's default Python"
-  sudo apt-get update -q
+  for attempt in 1 2 3 4; do
+    if sudo apt-get update -q -o APT::Update::Error-Mode=any; then
+      break
+    else
+      status=$?
+    fi
+    if [ "$attempt" -eq 4 ]; then
+      echo "::error::apt-get update failed after $attempt attempts" >&2
+      exit "$status"
+    fi
+    echo "::warning::apt-get update failed (attempt $attempt); retrying" >&2
+    sleep "$((attempt * 30))"
+  done
   sudo apt-get install -y -q python3-venv
 fi
 python3 -m venv .local/cbom/venv

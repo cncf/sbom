@@ -984,7 +984,7 @@ class ValidationTests(unittest.TestCase):
 
 class RunnerSetupTests(unittest.TestCase):
     def test_runner_setup_installs_missing_venv_and_stops_on_install_failure(self):
-        for mode in ("missing", "present", "install-fails", "docker-fails"):
+        for mode in ("missing", "present", "install-fails", "docker-fails", "update-retry", "update-fails"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as work:
                 root = Path(work)
                 util = root / "util/cbom"
@@ -1007,6 +1007,11 @@ exit 1
 """,
                     "sudo": """#!/usr/bin/env bash
 echo "sudo $*" >> "$TEST_ROOT/log"
+if [ "$1" = apt-get ] && [ "$2" = update ]; then
+  echo update >> "$TEST_ROOT/updates"
+  attempts=$(wc -l < "$TEST_ROOT/updates")
+  [ "$attempts" -gt "${FAIL_UPDATES:-0}" ] || exit 100
+fi
 if [ "$1" = apt-get ] && [ "$2" = install ]; then
   [ "${FAIL_INSTALL:-}" != 1 ] || exit 1
   touch "$TEST_ROOT/ensurepip"
@@ -1024,6 +1029,7 @@ done
 exit 1
 """,
                     "aws": '#!/usr/bin/env bash\necho "aws $*" >> "$TEST_ROOT/log"\n',
+                    "sleep": '#!/usr/bin/env bash\necho "sleep $*" >> "$TEST_ROOT/log"\n',
                 }
                 for name, script in scripts.items():
                     path = binaries / name
@@ -1036,10 +1042,25 @@ exit 1
                     "TEST_ROOT": str(root), "GITHUB_PATH": str(root / "github-path"),
                     "FAIL_INSTALL": "1" if mode == "install-fails" else "0",
                     "FAIL_DOCKER": "1" if mode == "docker-fails" else "0",
+                    "FAIL_UPDATES": "2" if mode == "update-retry" else "4" if mode == "update-fails" else "0",
                 }
                 run = subprocess.run(["bash", "util/cbom/runner-setup.sh"], cwd=root,
                                      env=env, capture_output=True, text=True)
                 log = (root / "log").read_text()
+                if mode == "update-fails":
+                    self.assertEqual(run.returncode, 100)
+                    self.assertEqual(log.count("sudo apt-get update"), 4)
+                    self.assertEqual([line for line in log.splitlines() if line.startswith("sleep ")],
+                                     ["sleep 30", "sleep 60", "sleep 90"])
+                    self.assertNotIn("sudo apt-get install", log)
+                    self.assertNotIn("python3 -m venv", log)
+                    self.assertIn("apt-get update failed after 4 attempts", run.stderr)
+                    continue
+                if mode == "update-retry":
+                    self.assertEqual(log.count("sudo apt-get update"), 3)
+                    self.assertIn("sleep 30", log)
+                    self.assertIn("sleep 60", log)
+                    self.assertNotIn("sleep 90", log)
                 if mode == "install-fails":
                     self.assertNotEqual(run.returncode, 0)
                     self.assertNotIn("python3 -m venv", log)
@@ -1052,7 +1073,10 @@ exit 1
                     self.assertNotIn("aws --version", log)
                     continue
                 self.assertEqual(run.returncode, 0, run.stderr)
-                self.assertEqual("sudo apt-get install -y -q python3-venv" in log, mode == "missing")
+                self.assertEqual("sudo apt-get update -q -o APT::Update::Error-Mode=any" in log,
+                                 mode in ("missing", "update-retry"))
+                self.assertEqual("sudo apt-get install -y -q python3-venv" in log,
+                                 mode in ("missing", "update-retry"))
                 self.assertIn("python3 -m venv .local/cbom/venv", log)
                 self.assertIn("pip -m pip install --quiet -r util/cbom/requirements.txt", log)
                 self.assertIn("docker info", log)

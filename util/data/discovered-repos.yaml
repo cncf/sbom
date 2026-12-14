@@ -20,7 +20,7 @@
 metadata:
   description: Additional subproject repositories discovered in CNCF project organizations. These repos have releases and contain supported package manifests (Go, Cargo, npm, pip, Maven, gem, Dockerfile, etc.).
   auto_generated: true
-  last_updated: "2026-12-07T04:33:37Z"
+  last_updated: "2026-12-14T04:35:15Z"
 repositories:
   - owner: aeraki-mesh
     repo: meta-protocol-proxy
@@ -46,6 +46,14 @@ repositories:
     discovered_by: org-scan from agent-substrate/substrate
     parent_project: Agent Substrate
     parent_repo: agent-substrate/substrate
+  - owner: agent-substrate
+    repo: github-automation
+    name: github-automation
+    category: orchestration
+    project_status: sandbox
+    discovered_by: org-scan from agent-substrate/substrate
+    parent_project: Agent Substrate
+    parent_repo: agent-substrate/substrate
   - owner: agones-dev
     repo: headlamp-plugin
     name: headlamp-plugin
@@ -57,6 +65,14 @@ repositories:
   - owner: ai-openshell
     repo: console
     name: console
+    category: security
+    project_status: sandbox
+    discovered_by: org-scan from ai-openshell/openshell
+    parent_project: OpenShell
+    parent_repo: ai-openshell/openshell
+  - owner: ai-openshell
+    repo: driver-macos-appsandbox
+    name: driver-macos-appsandbox
     category: security
     project_status: sandbox
     discovered_by: org-scan from ai-openshell/openshell
@@ -4169,6 +4185,14 @@ repositories:
     parent_project: Flatcar Container Linux
     parent_repo: flatcar/Flatcar
   - owner: flatcar
+    repo: flatcar-package-delta
+    name: flatcar-package-delta
+    category: other
+    project_status: incubating
+    discovered_by: org-scan from flatcar/Flatcar
+    parent_project: Flatcar Container Linux
+    parent_repo: flatcar/Flatcar
+  - owner: flatcar
     repo: flatcar-socials-scripts
     name: flatcar-socials-scripts
     category: other
@@ -4179,6 +4203,14 @@ repositories:
   - owner: flatcar
     repo: garm-provider-linode
     name: garm-provider-linode
+    category: other
+    project_status: incubating
+    discovered_by: org-scan from flatcar/Flatcar
+    parent_project: Flatcar Container Linux
+    parent_repo: flatcar/Flatcar
+  - owner: flatcar
+    repo: gentoo-security-tool
+    name: gentoo-security-tool
     category: other
     project_status: incubating
     discovered_by: org-scan from flatcar/Flatcar
@@ -4203,6 +4235,14 @@ repositories:
   - owner: flatcar
     repo: nebraska
     name: nebraska
+    category: other
+    project_status: incubating
+    discovered_by: org-scan from flatcar/Flatcar
+    parent_project: Flatcar Container Linux
+    parent_repo: flatcar/Flatcar
+  - owner: flatcar
+    repo: osv-security-tool
+    name: osv-security-tool
     category: other
     project_status: incubating
     discovered_by: org-scan from flatcar/Flatcar
@@ -5090,6 +5130,14 @@ repositories:
     repo: interlink-slurm-plugin
     name: interlink-slurm-plugin
     category: ml-platform
+    project_status: sandbox
+    discovered_by: org-scan from interlink-hq/interLink
+    parent_project: Interlink
+    parent_repo: interlink-hq/interLink
+  - owner: interlink-hq
+    repo: kueue-offload
+    name: kueue-offload
+    category: container-runtime
     project_status: sandbox
     discovered_by: org-scan from interlink-hq/interLink
     parent_project: Interlink
@@ -6870,6 +6918,14 @@ repositories:
     discovered_by: org-scan from kubean-io/kubean
     parent_project: Kubean
     parent_repo: kubean-io/kubean
+  - owner: kubearmor
+    repo: api-events-proto
+    name: api-events-proto
+    category: security
+    project_status: sandbox
+    discovered_by: org-scan from kubearmor/kubearmor
+    parent_project: KubeArmor
+    parent_repo: kubearmor/kubearmor
   - owner: kubearmor
     repo: grafana-datasource
     name: grafana-datasource
@@ -12655,6 +12711,14 @@ repositories:
     parent_project: OpenFeature
     parent_repo: open-feature/spec
   - owner: open-feature
+    repo: flagd-evaluator
+    name: flagd-evaluator
+    category: other
+    project_status: incubating
+    discovered_by: org-scan from open-feature/spec
+    parent_project: OpenFeature
+    parent_repo: open-feature/spec
+  - owner: open-feature
     repo: flagd-ofrep-cf-worker
     name: flagd-ofrep-cf-worker
     category: other
@@ -13591,6 +13655,14 @@ repositories:
     parent_project: OpenEverest
     parent_repo: openeverest/openeverest
   - owner: openeverest
+    repo: plugin-duckdb
+    name: plugin-duckdb
+    category: storage
+    project_status: sandbox
+    discovered_by: org-scan from openeverest/openeverest
+    parent_project: OpenEverest
+    parent_repo: openeverest/openeverest
+  - owner: openeverest
     repo: plugin-hub
     name: plugin-hub
     category: storage
@@ -13671,6 +13743,14 @@ repositories:
     parent_project: OpenEverest
     parent_repo: openeverest/openeverest
   - owner: openeverest
+    repo: provider-ducklake
+    name: provider-ducklake
+    category: storage
+    project_status: sandbox
+    discovered_by: org-scan from openeverest/openeverest
+    parent_project: OpenEverest
+    parent_repo: openeverest/openeverest
+  - owner: openeverest
     repo: provider-kserve
     name: provider-kserve
     category: storage
@@ -13705,6 +13785,14 @@ repositories:
   - owner: openeverest
     repo: provider-opensearch
     name: provider-opensearch
+    category: storage
+    project_status: sandbox
+    discovered_by: org-scan from openeverest/openeverest
+    parent_project: OpenEverest
+    parent_repo: openeverest/openeverest
+  - owner: openeverest
+    repo: provider-peat
+    name: provider-peat
     category: storage
     project_status: sandbox
     discovered_by: org-scan from openeverest/openeverest
@@ -15969,6 +16057,14 @@ repositories:
     parent_project: Spiderpool
     parent_repo: spidernet-io/spiderpool
   - owner: spiffe
+    repo: assign-reviewer
+    name: assign-reviewer
+    category: security
+    project_status: graduated
+    discovered_by: org-scan from spiffe/spire
+    parent_project: SPIRE
+    parent_repo: spiffe/spire
+  - owner: spiffe
     repo: aws-spiffe-workload-helper
     name: aws-spiffe-workload-helper
     category: security
@@ -16249,6 +16345,14 @@ repositories:
     parent_project: Strimzi
     parent_repo: strimzi/strimzi-kafka-operator
   - owner: strimzi
+    repo: go
+    name: go
+    category: messaging
+    project_status: incubating
+    discovered_by: org-scan from strimzi/strimzi-kafka-operator
+    parent_project: Strimzi
+    parent_repo: strimzi/strimzi-kafka-operator
+  - owner: strimzi
     repo: kafka-access-operator
     name: kafka-access-operator
     category: messaging
@@ -16259,6 +16363,14 @@ repositories:
   - owner: strimzi
     repo: kafka-kubernetes-config-provider
     name: kafka-kubernetes-config-provider
+    category: messaging
+    project_status: incubating
+    discovered_by: org-scan from strimzi/strimzi-kafka-operator
+    parent_project: Strimzi
+    parent_repo: strimzi/strimzi-kafka-operator
+  - owner: strimzi
+    repo: mcp
+    name: mcp
     category: messaging
     project_status: incubating
     discovered_by: org-scan from strimzi/strimzi-kafka-operator
@@ -16939,6 +17051,14 @@ repositories:
     discovered_by: org-scan from vitessio/vitess
     parent_project: Vitess
     parent_repo: vitessio/vitess
+  - owner: vm-api
+    repo: vm-api-provider-proxmox
+    name: vm-api-provider-proxmox
+    category: build
+    project_status: sandbox
+    discovered_by: org-scan from vm-api/vm-api
+    parent_project: VMAPI
+    parent_repo: vm-api/vm-api
   - owner: volcano-sh
     repo: agentcube
     name: agentcube

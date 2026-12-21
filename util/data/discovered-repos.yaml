@@ -20,7 +20,7 @@
 metadata:
   description: Additional subproject repositories discovered in CNCF project organizations. These repos have releases and contain supported package manifests (Go, Cargo, npm, pip, Maven, gem, Dockerfile, etc.).
   auto_generated: true
-  last_updated: "2026-12-14T04:35:15Z"
+  last_updated: "2026-12-21T04:34:23Z"
 repositories:
   - owner: aeraki-mesh
     repo: meta-protocol-proxy
@@ -4807,6 +4807,14 @@ repositories:
     parent_project: Higress
     parent_repo: higress-group/higress
   - owner: hivecommons
+    repo: buzzsaw
+    name: buzzsaw
+    category: orchestration
+    project_status: sandbox
+    discovered_by: org-scan from hivecommons/hive
+    parent_project: Hive Commons
+    parent_repo: hivecommons/hive
+  - owner: hivecommons
     repo: colony
     name: colony
     category: orchestration
@@ -6682,6 +6690,14 @@ repositories:
     repo: rest-proxy
     name: rest-proxy
     category: ml-platform
+    project_status: incubating
+    discovered_by: org-scan from kserve/kserve
+    parent_project: KServe
+    parent_repo: kserve/kserve
+  - owner: kserve
+    repo: yearbook
+    name: yearbook
+    category: other
     project_status: incubating
     discovered_by: org-scan from kserve/kserve
     parent_project: KServe
@@ -8711,6 +8727,14 @@ repositories:
     parent_project: Kubescape
     parent_repo: kubescape/kubescape
   - owner: kubescape
+    repo: sandbox-gateway
+    name: sandbox-gateway
+    category: security
+    project_status: incubating
+    discovered_by: org-scan from kubescape/kubescape
+    parent_project: Kubescape
+    parent_repo: kubescape/kubescape
+  - owner: kubescape
     repo: storage
     name: storage
     category: security
@@ -9307,6 +9331,14 @@ repositories:
     name: terraform-provider-kubevirt
     category: build
     project_status: incubating
+    discovered_by: org-scan from kubevirt/kubevirt
+    parent_project: KubeVirt
+    parent_repo: kubevirt/kubevirt
+  - owner: kubevirt
+    repo: vhostuser-network-binding-plugin
+    name: vhostuser-network-binding-plugin
+    category: build
+    project_status: graduated
     discovered_by: org-scan from kubevirt/kubevirt
     parent_project: KubeVirt
     parent_repo: kubevirt/kubevirt
@@ -10555,6 +10587,14 @@ repositories:
     name: nkeys.py
     category: messaging
     project_status: incubating
+    discovered_by: org-scan from nats-io/nats-server
+    parent_project: NATS
+    parent_repo: nats-io/nats-server
+  - owner: nats-io
+    repo: nkeys.rs
+    name: nkeys.rs
+    category: messaging
+    project_status: graduated
     discovered_by: org-scan from nats-io/nats-server
     parent_project: NATS
     parent_repo: nats-io/nats-server

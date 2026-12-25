@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the Helm install commands of CNCF projects and write a GitHub Actions matrix for pqc-scan.
+"""Find the install commands of CNCF projects and write a GitHub Actions matrix for pqc-scan.
 
 For every repository in cncf-projects.yaml the script fetches only the documentation files
 (README*, INSTALL*, docs/, charts/*/README.md, ...) with a sparse, blob-less clone, looks for
@@ -8,6 +8,18 @@ one for the project and rebuilds it into a fixed, safe shape:
 
     helm repo add <name> <url>
     helm install <release> <chart> [--version V] --namespace <ns> --create-namespace [--set ...] --wait --timeout 10m
+
+A project without a usable Helm command is looked up a second time for manifests it tells its users to
+apply. Commands that follow each other closely in one document are one install (an operator, then its
+resource) and are rebuilt as:
+
+    kubectl apply|create [--server-side] -f <https url> [--namespace <ns>]
+    kubectl wait <resource> --for=condition=<C> --timeout=10m          (only where the document has one)
+
+A version variable in a GitHub URL (.../releases/download/${VERSION}/...) is filled with the latest
+release. Every manifest is fetched and read: the namespaces of its workloads become the namespaces of
+the scan, and a manifest that cannot install as it is (a resource whose CRD is missing, no workload) or
+that reads like a sample (workloads in `default`, `examples/` in the URL) goes to the review list.
 
 Nothing found in a README is ever copied verbatim into the matrix: commands are tokenised, only known
 flags are kept, and anything with shell syntax, placeholders or local files goes to the review list.
@@ -38,6 +50,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,7 +60,7 @@ import yaml
 TEXT_EXT = ("md", "mdx", "markdown", "rst", "adoc", "txt")
 DOC_DIRS = ("docs", "doc", "documentation", "Documentation", "Docs", "website", "site", "content", "charts", "chart",
             "helm", "deploy", "deployment", "deployments", "install", "installation", "manifests")
-FALLBACK_REPOS = ("helm-charts", "charts", "helm", "helm-chart", "k8s", "docs", "website")
+FALLBACK_REPOS = ("helm-charts", "charts", "helm", "helm-chart", "k8s", "docs", "website", "user-guide")
 MAX_FILE_BYTES = 1_000_000
 MAX_FILES = 4000
 
@@ -86,6 +99,36 @@ BOOL_FLAGS = {
 KEEP_VALUE_FLAGS = {"--set", "--set-string", "--set-json", "--version", "--repo"}
 KEEP_BOOL_FLAGS = {"--devel", "--skip-crds"}
 
+# kubectl: a manifest by URL, and the wait a document puts after it.
+KUBECTL_CMD_RE = re.compile(r"\bkubectl\s+(?:(?:-n|--namespace)[= ]\S+\s+)?(?:apply|create|wait)\b[^`\n]*")
+KUBECTL_VALUE_FLAGS = {"-f", "--filename", "-n", "--namespace", "-k", "--kustomize", "--for", "--timeout", "-l",
+                       "--selector", "-o", "--output", "--context", "--kubeconfig", "--field-manager"}
+KUBECTL_IGNORED_FLAGS = {"-R", "--recursive", "--force-conflicts", "--validate", "--context", "--kubeconfig",
+                         "--field-manager", "--wait", "--overwrite", "--save-config", "--record", "-o", "--output"}
+VAR_RE = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|<[^<>/]*(?:version|release|tag)[^<>/]*>",
+                    re.IGNORECASE)
+GH_RELEASE_RE = re.compile(r"^https://github\.com/([^/]+)/([^/]+)/releases/(?:download/([^/]+)|latest/download)/(.+)$")
+GH_RAW_RE = re.compile(r"^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/(refs/heads/[^/]+|[^/]+)/(.+)$")
+BRANCH_RE = re.compile(r"^(?:main|master|HEAD|develop|refs/heads/.+)$")
+TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
+WAIT_FOR_RE = re.compile(r"^condition=[A-Za-z]+(?:=[A-Za-z]+)?$")
+RESOURCE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9./-]*$")
+NAMESPACE_RE = re.compile(r"^[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?$")
+NOT_AN_INSTALL_RE = re.compile(r"(?<![a-z])(?:demo|examples?|samples?|tests?|tutorials?|nightly)(?![a-z])", re.IGNORECASE)
+WORKLOAD_KINDS = ("Deployment", "StatefulSet", "DaemonSet")
+# API groups a fresh cluster serves; a resource of any other group needs its CRD from the manifests.
+BUILTIN_API_GROUPS = frozenset({
+    "", "apps", "batch", "autoscaling", "policy", "rbac.authorization.k8s.io", "networking.k8s.io",
+    "storage.k8s.io", "admissionregistration.k8s.io", "apiextensions.k8s.io", "apiregistration.k8s.io",
+    "scheduling.k8s.io", "coordination.k8s.io", "node.k8s.io", "discovery.k8s.io", "certificates.k8s.io",
+    "events.k8s.io", "flowcontrol.apiserver.k8s.io", "authentication.k8s.io", "authorization.k8s.io",
+    "resource.k8s.io",
+})
+MANIFEST_GAP = 6           # lines between two commands that still belong to one install
+MAX_MANIFESTS = 4
+MAX_MANIFEST_BYTES = 20_000_000
+MAX_MANIFEST_CANDIDATES = 5
+
 
 def slug(text: str) -> str:
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", text.lower())).strip("-")
@@ -110,6 +153,19 @@ class Install:
     raw: str
     problems: list[str] = field(default_factory=list)
     repo_url: str | None = None  # from --repo
+
+
+@dataclass
+class Manifest:
+    """One `kubectl apply|create -f <url>...` or one `kubectl wait` of a document."""
+    verb: str                 # apply | create | wait
+    args: list[str]           # the URLs, or the rebuilt arguments of the wait
+    namespace: str | None
+    server_side: bool
+    file: str
+    line: int
+    raw: str
+    problems: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -323,27 +379,110 @@ def parse_helm(raw: str, rel: str, line: int):
     return inst
 
 
+def parse_kubectl(raw: str, rel: str, line: int):
+    """Turn one `kubectl apply|create -f <url>` or `kubectl wait` into a Manifest, or None when it is not one.
+    A command without a URL (a local file, `create namespace`) installs nothing by itself and is left out."""
+    raw = raw.strip().rstrip("`").strip()
+    if "$(" in raw:
+        return None
+    if SHELL_META_RE.search(re.sub(r"<[^>\s]*>", "", raw)):
+        raw = re.split(r"\s*(?:&&|\|\||[;|&])\s*", raw)[0]
+    try:
+        tokens = shlex.split(raw, comments=True, posix=True)
+    except ValueError:
+        return None
+    if not tokens or tokens[0] != "kubectl":
+        return None
+    verb, positionals, flags = None, [], []
+    i = 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok.startswith("-") and len(tok) > 1:
+            name, eq, value = tok.partition("=")
+            if name in KUBECTL_VALUE_FLAGS and not eq:
+                i += 1
+                if i >= len(tokens):
+                    return None
+                value, eq = tokens[i], "="
+            flags.append((name, value if eq else None))
+        elif verb is None:
+            verb = tok
+        else:
+            positionals.append(tok)
+        i += 1
+
+    namespace, problems = None, []
+    for name, value in flags:
+        if name in ("-n", "--namespace"):
+            if value and NAME_RE.match(value) and not PLACEHOLDER_RE.search(value):
+                namespace = value.lower()
+            else:
+                problems.append("placeholder namespace")
+
+    if verb == "wait":
+        condition = next((v for n, v in flags if n == "--for"), None)
+        selector = next((v for n, v in flags if n in ("-l", "--selector")), None)
+        if (problems or not condition or not WAIT_FOR_RE.match(condition) or not 1 <= len(positionals) <= 2
+                or any(n not in ("-n", "--namespace", "--for", "--timeout", "--all", "-l", "--selector") for n, _ in flags)
+                or any(not RESOURCE_RE.match(p) or PLACEHOLDER_RE.search(p) for p in positionals)
+                or (selector is not None and (not SET_RE.match(selector) or PLACEHOLDER_RE.search(selector)))):
+            return None  # a wait that cannot be rebuilt is the same as no wait
+        args = positionals + (["--all"] if any(n == "--all" for n, _ in flags) else [])
+        args += (["--selector", selector] if selector else []) + ["--for=" + condition]
+        return Manifest("wait", args, namespace, False, rel, line, raw)
+
+    if verb not in ("apply", "create") or positionals:
+        return None
+    urls, kustomize, server_side = [], None, False
+    for name, value in flags:
+        if name in ("-f", "--filename"):
+            urls.append(value or "")
+        elif name in ("-k", "--kustomize"):
+            kustomize = value or ""
+        elif name == "--server-side":
+            server_side = value != "false"
+        elif name == "--dry-run":
+            return None
+        elif name not in KUBECTL_IGNORED_FLAGS and name not in ("-n", "--namespace"):
+            problems.append(f"unknown flag {name}")
+    remote = [u for u in urls if u.startswith(("http://", "https://"))]
+    if kustomize is not None:
+        if not re.match(r"(?:https?://|github\.com/)", kustomize):
+            return None
+        problems.append("kustomize (-k) is not supported")
+    elif not remote:
+        return None
+    if len(remote) != len(urls):
+        problems.append("needs a local file (-f)")
+    return Manifest(verb, remote, namespace, server_side, rel, line, raw, problems)
+
+
 def scan_tree(root: Path):
     repo_adds: list[RepoAdd] = []
     installs: list[Install] = []
+    manifests: list[Manifest] = []
     for path in doc_files(root):
         rel = path.relative_to(root).as_posix()
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        if "helm" not in text:
+        if "helm" not in text and "kubectl" not in text:
             continue
         for number, line in logical_lines(text):
-            if "helm" not in line:
-                continue
-            for match in HELM_CMD_RE.finditer(line):
-                parsed = parse_helm(match.group(0), rel, number)
-                if isinstance(parsed, RepoAdd):
-                    repo_adds.append(parsed)
-                elif isinstance(parsed, Install):
-                    installs.append(parsed)
-    return repo_adds, installs
+            if "helm" in line:
+                for match in HELM_CMD_RE.finditer(line):
+                    parsed = parse_helm(match.group(0), rel, number)
+                    if isinstance(parsed, RepoAdd):
+                        repo_adds.append(parsed)
+                    elif isinstance(parsed, Install):
+                        installs.append(parsed)
+            if "kubectl" in line:
+                for match in KUBECTL_CMD_RE.finditer(line):
+                    manifest = parse_kubectl(match.group(0), rel, number)
+                    if manifest:
+                        manifests.append(manifest)
+    return repo_adds, installs, manifests
 
 
 # --------------------------------------------------------------------------- choosing
@@ -397,6 +536,32 @@ def choose(entry: dict, repo_adds: list[RepoAdd], installs: list[Install], scann
             score += 40
         score += min(inst.line, 2000) / 1000
         candidates.append((score, relevant or own_org, problems, inst, repo_add))
+    candidates.sort(key=lambda c: c[0])
+    return candidates
+
+
+def manifest_candidates(entry: dict, manifests: list[Manifest], scanned: str):
+    """Group the kubectl commands of one repository into installs. Returns (score, relevant, group), best first.
+    Commands of one file that follow each other closely are one install: an operator, then its resource."""
+    groups: list[list[Manifest]] = []
+    for m in manifests:  # in file order, as scan_tree reads them
+        if groups and m.file == groups[-1][-1].file and m.line - groups[-1][-1].line <= MANIFEST_GAP:
+            groups[-1].append(m)
+        elif m.verb != "wait":  # a wait belongs to what it follows
+            groups.append([m])
+    words = relevance_words(entry) | {scanned.split("/")[0].lower()}
+    candidates = []
+    for group in groups:
+        urls = [u.lower() for m in group if m.verb != "wait" for u in m.args]
+        relevant = all(any(w in u or w in re.sub(r"[^a-z0-9]+", "", u) for w in words) for u in urls)
+        first = group[0]
+        score = file_rank(first.file) * 10 + (0 if relevant else 60) + 100 * sum(len(m.problems) for m in group)
+        if NOT_AN_INSTALL_RE.search(" ".join(urls)) or NOT_AN_INSTALL_RE.search(first.file):
+            score += 40
+        if re.search(r"updat|upgrad|migrat|uninstall", first.file, re.IGNORECASE):
+            score += 15
+        score += min(first.line, 2000) / 1000
+        candidates.append((score, relevant, group))
     candidates.sort(key=lambda c: c[0])
     return candidates
 
@@ -479,6 +644,169 @@ def pin_version(inst: Install, repo_add: RepoAdd | None, timeout: int = 30) -> s
     return latest_from_index(index, name) if index else None
 
 
+# --------------------------------------------------------------------------- manifests
+
+_http_cache: dict[str, bytes | None] = {}
+_tag_cache: dict[str, str | None] = {}
+
+
+def http_get(url: str, timeout: int = 30) -> bytes | None:
+    if url not in _http_cache:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "pqc-discover"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                _http_cache[url] = resp.read(MAX_MANIFEST_BYTES)
+        except Exception:
+            _http_cache[url] = None
+    return _http_cache[url]
+
+
+def latest_release(owner: str, repo: str, timeout: int = 30) -> str | None:
+    """Tag of the latest release, read off the redirect of /releases/latest: that costs no API quota."""
+    key = f"{owner}/{repo}".lower()
+    if key not in _tag_cache:
+        tag = None
+        try:
+            req = urllib.request.Request(f"https://github.com/{owner}/{repo}/releases/latest", method="HEAD",
+                                         headers={"User-Agent": "pqc-discover"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                found = re.search(r"/releases/tag/([^/?#]+)$", resp.geturl())
+                tag = urllib.parse.unquote(found[1]) if found else None
+        except Exception:
+            tag = None
+        _tag_cache[key] = tag if tag and TAG_RE.match(tag) else None
+    return _tag_cache[key]
+
+
+def resolve_manifest_url(url: str, pin: bool):
+    """Fill the version variable of a GitHub URL with the latest release and, with pin, put that release in
+    the place of `latest` or of a branch. Returns (url, the release the URL names or "", problem or "")."""
+    release, raw = GH_RELEASE_RE.match(url), GH_RAW_RE.match(url)
+    variable = bool(VAR_RE.search(url))
+    if not (release or raw):
+        return url, "", "placeholder in the manifest URL" if variable else ""
+    owner, repo = (release or raw).group(1, 2)
+    if VAR_RE.search(owner + "/" + repo):
+        return url, "", "placeholder in the manifest URL"
+    floating = (release[3] is None) if release else bool(BRANCH_RE.match(raw[3]))
+    if not variable and not (pin and floating):
+        return url, "" if floating else (release[3] if release else raw[3]), ""
+    tag = latest_release(owner, repo)
+    if not tag:
+        return url, "", f"{owner}/{repo} has no release to fill the version of the manifest URL with" if variable else ""
+    if variable:
+        # v${VERSION} with a release named v1.2.3 is v1.2.3, not vv1.2.3
+        return VAR_RE.sub(lambda m: tag[1:] if tag[0] == "v" and url[m.start() - 1:m.start()] == "v" else tag, url), tag, ""
+    if release:
+        return f"https://github.com/{owner}/{repo}/releases/download/{tag}/{release[4]}", tag, ""
+    pinned = f"https://raw.githubusercontent.com/{owner}/{repo}/{tag}/{raw[4]}"
+    # a file that is not in the latest release yet stays on its branch
+    return (pinned, tag, "") if http_get(pinned) is not None else (url, "", "")
+
+
+def read_manifest(url: str) -> list[dict] | None:
+    """The objects of a manifest, or None when the URL does not hold Kubernetes YAML."""
+    body = http_get(url)
+    if body is None:
+        return None
+    try:
+        docs = list(yaml.load_all(body, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)))
+    except (yaml.YAMLError, UnicodeDecodeError):
+        return None
+    objects = []
+    for doc in docs:
+        is_list = isinstance(doc, dict) and str(doc.get("kind", "")).endswith("List") and isinstance(doc.get("items"), list)
+        for obj in (doc["items"] if is_list else [doc]):
+            if obj is None:
+                continue
+            if not (isinstance(obj, dict) and obj.get("kind") and obj.get("apiVersion")):
+                return None
+            objects.append(obj)
+    return objects or None
+
+
+def build_manifests(group: list[Manifest], pin: bool):
+    """Rebuild one group of kubectl commands. Returns (namespaces, install, urls, releases, problems);
+    with problems the group is for the review list."""
+    problems = [p for m in group for p in m.problems]
+    steps: list[tuple[str, bool]] = []      # (command, the manifest of the command defines CRDs)
+    urls: list[str] = []
+    releases: list[str] = []
+    namespaces: list[str] = []              # of the workloads, in the order they are applied
+    # Namespace objects of the manifests, next to the namespaces every cluster has
+    declared: set[str] = {"default", "kube-system", "kube-public", "kube-node-lease"}
+    crd_groups: set[str] = set()
+    workloads: set[tuple] = set()
+    missing: set[str] = set()
+    for m in group:
+        if m.verb == "wait":
+            where = ["--namespace", m.namespace] if m.namespace else []
+            steps.append((shlex.join(["kubectl", "wait", *m.args, *where, "--timeout=10m"]), False))
+            continue
+        for documented in m.args:
+            url, release, problem = resolve_manifest_url(documented, pin)
+            if problem:
+                problems.append(problem)
+                continue
+            if not url.startswith("https://") or not URL_RE.match(url) or PLACEHOLDER_RE.search(url):
+                problems.append("not a plain https manifest URL")
+                continue
+            if url in urls:
+                continue
+            objects = read_manifest(url)
+            if objects is None:
+                problems.append(f"{url} could not be fetched or is not a Kubernetes manifest")
+                continue
+            urls.append(url)
+            if release and release not in releases:
+                releases.append(release)
+            kinds = [(o["kind"], o.get("metadata") or {}, str(o["apiVersion"]).rpartition("/")[0]) for o in objects]
+            crds = {str((o.get("spec") or {}).get("group", "")) for o in objects if o["kind"] == "CustomResourceDefinition"}
+            crd_groups |= crds
+            declared |= {str(meta.get("name")) for kind, meta, _ in kinds if kind == "Namespace"}
+            needed = [m.namespace] if m.namespace else []
+            for kind, meta, api_group in kinds:
+                if api_group not in BUILTIN_API_GROUPS and api_group not in crd_groups:
+                    missing.add(api_group)
+                namespace = meta.get("namespace")
+                if kind in WORKLOAD_KINDS:
+                    namespace = str(namespace or m.namespace or "default")
+                    key = (kind, namespace, meta.get("name"))
+                    if key in workloads:
+                        problems.append(f"{kind} {namespace}/{meta.get('name')} is in two of the manifests: alternatives of one install?")
+                    workloads.add(key)
+                    if namespace not in namespaces:
+                        namespaces.append(namespace)
+                if namespace is not None:
+                    needed.append(str(namespace))
+            # The names come out of a fetched file and go into a script: only what a namespace can be called.
+            for namespace in dict.fromkeys(needed):
+                if not NAMESPACE_RE.match(namespace):
+                    problems.append(f"namespace {namespace[:40]!r} in the manifest is not a valid name")
+                elif namespace not in declared:
+                    steps.append((shlex.join(["kubectl", "create", "namespace", namespace]), False))
+                    declared.add(namespace)
+            cmd = ["kubectl", m.verb] + (["--server-side"] if m.server_side else []) + ["-f", url]
+            steps.append((shlex.join(cmd + (["--namespace", m.namespace] if m.namespace else [])), bool(crds)))
+
+    if missing:
+        problems.append("uses resources of " + ", ".join(sorted(missing)) + " whose CRDs these manifests do not install")
+    if len(urls) > MAX_MANIFESTS:
+        problems.append(f"more than {MAX_MANIFESTS} manifests in one block")
+    if any(NOT_AN_INSTALL_RE.search(url) for url in urls):
+        problems.append("the manifest URL reads like a sample, a test or a tutorial")
+    if "default" in namespaces:
+        problems.append("workloads in the default namespace: a sample rather than an install?")
+    if not problems and not namespaces:
+        problems.append("the manifests have no Deployment, StatefulSet or DaemonSet")
+    lines = []
+    for index, (command, defines_crds) in enumerate(steps):
+        lines.append(command)
+        if defines_crds and index < len(steps) - 1:  # what follows may use the CRDs
+            lines.append("kubectl wait --for=condition=Established crd --all --timeout=2m")
+    return " ".join(namespaces), "\n".join(lines) + "\n", urls, releases, problems
+
+
 # --------------------------------------------------------------------------- per project
 
 def process(entry: dict, args, workdir: Path) -> Result:
@@ -495,6 +823,7 @@ def process(entry: dict, args, workdir: Path) -> Result:
     to_try = [(owner, repo)] + [(owner, r) for r in dict.fromkeys(names) if r.lower() != repo.lower()]
     best_review = None
     fetched_main = False
+    manifest_pool = []  # kubectl installs of every repository looked at, for when there is no Helm one
     for index, (o, r) in enumerate(to_try):
         if index > 0 and args.no_fallback:
             break
@@ -507,7 +836,7 @@ def process(entry: dict, args, workdir: Path) -> Result:
                 continue
             if index == 0:
                 fetched_main = True
-            repo_adds, installs = scan_tree(root)
+            repo_adds, installs, manifests = scan_tree(root)
         except subprocess.TimeoutExpired:
             if index == 0:
                 result.status, result.reason = "error", "clone timed out"
@@ -516,6 +845,9 @@ def process(entry: dict, args, workdir: Path) -> Result:
             if root is not None:
                 shutil.rmtree(root, ignore_errors=True)
 
+        # the project's own repository first, a little: its documents are closer to what it ships
+        manifest_pool += [(score + 2 * min(index, 5), relevant, group, f"{o}/{r}")
+                          for score, relevant, group in manifest_candidates(entry, manifests, f"{o}/{r}")]
         candidates = choose(entry, repo_adds, installs, f"{o}/{r}")
         for score, relevant, problems, inst, repo_add in candidates:
             source = f"{o}/{r}:{inst.file}#L{inst.line}"
@@ -538,12 +870,32 @@ def process(entry: dict, args, workdir: Path) -> Result:
                 result.extra["note"] = f"installs into {namespace}: the scan will count the cluster's own pods there as the project's"
             return result
 
+    manifest_pool.sort(key=lambda c: c[0])
+    for _, relevant, group, scanned in manifest_pool[:MAX_MANIFEST_CANDIDATES]:
+        source = f"{scanned}:{group[0].file}#L{group[0].line}"
+        problems = ["the manifest does not look like the project's own"]
+        if relevant:
+            namespaces, install, urls, releases, problems = build_manifests(group, args.pin)
+        if problems:
+            if best_review is None:
+                best_review = ("; ".join(dict.fromkeys(problems)), source, "\n".join(m.raw for m in group))
+            continue
+        result.status, result.reason = "found", ""
+        result.namespaces, result.install = namespaces, install
+        result.source, result.chart, result.scanned_repo = source, " ".join(urls), scanned
+        result.pinned = " ".join(releases)
+        result.extra["method"] = "kubectl"
+        system = [n for n in namespaces.split() if n in ("kube-system", "default", "kube-public")]
+        if system:
+            result.extra["note"] = f"installs into {', '.join(system)}: the scan will count the cluster's own pods there as the project's"
+        return result
+
     if best_review:
         result.status = "review"
         result.reason, result.source = best_review[0], best_review[1]
         result.extra["raw"] = best_review[2]
     elif fetched_main:
-        result.status, result.reason = "none", "no helm install command in README, INSTALL or docs"
+        result.status, result.reason = "none", "no helm install or kubectl apply command in README, INSTALL or docs"
     return result
 
 
@@ -562,7 +914,9 @@ def main() -> int:
     ap.add_argument("--out-report", default="pqc-discovery-report.json")
     ap.add_argument("--only", default="", help="comma separated owner/repo or project names to process")
     ap.add_argument("--status", default="", help="comma separated project_status values to include (graduated,incubating,sandbox)")
-    ap.add_argument("--pin", action="store_true", help="resolve the latest stable chart version and add --version")
+    ap.add_argument("--pin", action="store_true",
+                    help="resolve the latest stable chart version and add --version; "
+                         "in manifest URLs put the latest release in the place of `latest` or a branch")
     ap.add_argument("--require-pin", action="store_true", help="with --pin: move entries without a resolved version to review")
     ap.add_argument("--no-fallback", action="store_true", help="do not look in <owner>/helm-charts, <owner>/charts, <owner>/helm")
     ap.add_argument("--jobs", type=int, default=6)
@@ -616,7 +970,7 @@ def main() -> int:
                 except Exception as exc:  # one project must not stop the run
                     res = Result(project=slug(e["name"]), repo=f"{e['owner']}/{e['repo']}", status="error", reason=repr(exc))
                 if args.pin and args.require_pin and res.status == "found" and not res.pinned:
-                    res.status, res.reason = "review", "chart version could not be resolved"
+                    res.status, res.reason = "review", "chart or manifest version could not be resolved"
                 results.append(res)
                 print(f"[{done}/{len(todo)}] {res.status:8} {res.repo}  {res.reason or res.source}", file=sys.stderr)
     finally:

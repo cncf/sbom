@@ -55,10 +55,125 @@ projects:
     skip: true
     reason: needs VCS credentials; with the chart's defaults the pod exits asking for --gh-user/--gh-token or an equivalent
 
-    etcd-io/etcd:
-      skip: true
-      reason: Core etcd project, not installed via Helm into a cluster
+  etcd-io/etcd:
+    skip: true
+    reason: Core etcd project, not installed via Helm into a cluster
 
-    cri-o/cri-o:
-      skip: true
-      reason: container runtime, not installed into a cluster
+  cri-o/cri-o:
+    skip: true
+    reason: container runtime, not installed into a cluster
+
+  coredns/coredns:
+    skip: true
+    reason: It's already installed on K3s
+
+  # Projects from the review list of the discovery, each installed once on a test cluster with Helm 4.
+
+  rook/rook:
+    namespaces: rook-ceph
+    install: |
+      helm repo add rook-release https://charts.rook.io/release
+      helm install rook-ceph rook-release/rook-ceph --version v1.21.5 --namespace rook-ceph --create-namespace --wait --timeout 10m
+
+  # No --wait: Helm 4 waits for a Job the chart deletes once it has run, and times out on it.
+  karmada-io/karmada:
+    namespaces: karmada-system
+    install: |
+      helm repo add karmada-charts https://raw.githubusercontent.com/karmada-io/karmada/master/charts
+      helm install karmada karmada-charts/karmada --version v1.19.0 --namespace karmada-system --create-namespace --timeout 10m
+
+  # OPA as an admission controller, the chart the project publishes for a cluster.
+  open-policy-agent/opa:
+    namespaces: opa
+    install: |
+      helm repo add opa-kube-mgmt https://open-policy-agent.github.io/kube-mgmt/charts
+      helm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace --wait --timeout 10m
+
+  k8gb-io/k8gb:
+    namespaces: k8gb
+    install: |
+      helm repo add k8gb https://www.k8gb.io
+      helm install k8gb k8gb/k8gb --version v1.1.0 --namespace k8gb --create-namespace --wait --timeout 10m
+
+  # The operator; its webhook certificates come from cert-manager, which has to be installed first.
+  open-feature/spec:
+    namespaces: open-feature-operator-system
+    install: |
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
+      helm repo add openfeature https://open-feature.github.io/open-feature-operator
+      helm install open-feature-operator openfeature/open-feature-operator --version v0.9.4 --namespace open-feature-operator-system --create-namespace --wait --timeout 10m
+
+  oauth2-proxy/oauth2-proxy:
+    namespaces: oauth2-proxy
+    install: |
+      helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
+      helm install oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 --namespace oauth2-proxy --create-namespace --wait --timeout 10m
+
+  # The CRDs and the operator are two manifests, too far apart in the document for the discovery to pair.
+  bpfman/bpfman:
+    namespaces: bpfman
+    install: |
+      kubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-crds-install.yaml
+      kubectl wait --for=condition=Established crd --all --timeout=2m
+      kubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-operator-install.yaml
+
+  # persistenceMatchNode=None: without it the chart wants a node name for a local volume.
+  clusterpedia-io/clusterpedia:
+    namespaces: clusterpedia-system
+    install: |
+      helm repo add clusterpedia https://clusterpedia-io.github.io/clusterpedia-helm
+      helm install clusterpedia clusterpedia/clusterpedia --version 2.11.0 --set installCRDs=true --set persistenceMatchNode=None --namespace clusterpedia-system --create-namespace --wait --timeout 10m
+
+  # Projects from the review list that are not installed into a cluster.
+
+  buildpacks/pack:
+    skip: true
+    reason: command-line tool, nothing to install into a cluster
+
+  operator-framework/operator-sdk:
+    skip: true
+    reason: SDK and command-line tool, nothing to install into a cluster
+
+  cdk8s-team/cdk8s:
+    skip: true
+    reason: library and command-line tool, nothing to install into a cluster
+
+  devspace-sh/devspace:
+    skip: true
+    reason: developer command-line tool, nothing to install into a cluster
+
+  getporter/porter:
+    skip: true
+    reason: command-line tool, nothing to install into a cluster
+
+  score-spec/spec:
+    skip: true
+    reason: specification, nothing to install into a cluster
+
+  podman-desktop/podman-desktop:
+    skip: true
+    reason: desktop application, not installed into a cluster
+
+  WasmEdge/WasmEdge:
+    skip: true
+    reason: WebAssembly runtime, not installed into a cluster
+
+  inclavare-containers/inclavare-containers:
+    skip: true
+    reason: container runtime, not installed into a cluster
+
+  k3s-io/k3s:
+    skip: true
+    reason: Kubernetes distribution; the scan itself runs on it
+
+  k0sproject/k0s:
+    skip: true
+    reason: Kubernetes distribution, not installed into a cluster
+
+  k2s-project/k2s:
+    skip: true
+    reason: Kubernetes distribution, not installed into a cluster
+
+  ovn-kubernetes/ovn-kubernetes:
+    skip: true
+    reason: CNI plugin

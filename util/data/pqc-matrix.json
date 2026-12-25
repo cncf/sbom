@@ -15,6 +15,13 @@
       "status": "sandbox"
     },
     {
+      "project": "ai-runway",
+      "namespaces": "airunway-system",
+      "install": "kubectl apply -f https://raw.githubusercontent.com/ai-runway/airunway/v0.8.0/deploy/agentdeployment-webhook-guard.yaml\nkubectl apply -f https://raw.githubusercontent.com/ai-runway/airunway/v0.8.0/deploy/controller.yaml\n",
+      "repo": "ai-runway/airunway",
+      "status": "sandbox"
+    },
+    {
       "project": "akri",
       "namespaces": "akri",
       "install": "helm repo add akri-helm-charts https://project-akri.github.io/akri\nhelm install akri akri-helm-charts/akri --version 0.14.0 --namespace akri --create-namespace --wait --timeout 10m\n",
@@ -48,6 +55,13 @@
       "install": "helm repo add backstage https://backstage.github.io/charts\nhelm install backstage backstage/backstage --version 2.13.0 --namespace backstage --create-namespace --wait --timeout 10m\n",
       "repo": "backstage/backstage",
       "status": "incubating"
+    },
+    {
+      "project": "bpfman",
+      "namespaces": "bpfman",
+      "install": "kubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-crds-install.yaml\nkubectl wait --for=condition=Established crd --all --timeout=2m\nkubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-operator-install.yaml\n",
+      "repo": "bpfman/bpfman",
+      "status": "sandbox"
     },
     {
       "project": "cadence-workflow",
@@ -99,6 +113,13 @@
       "status": "sandbox"
     },
     {
+      "project": "clusterpedia",
+      "namespaces": "clusterpedia-system",
+      "install": "helm repo add clusterpedia https://clusterpedia-io.github.io/clusterpedia-helm\nhelm install clusterpedia clusterpedia/clusterpedia --version 2.11.0 --set installCRDs=true --set persistenceMatchNode=None --namespace clusterpedia-system --create-namespace --wait --timeout 10m\n",
+      "repo": "clusterpedia-io/clusterpedia",
+      "status": "sandbox"
+    },
+    {
       "project": "confidential-containers",
       "namespaces": "coco-system",
       "install": "helm install coco oci://ghcr.io/confidential-containers/charts/confidential-containers --version 0.23.0 --namespace coco-system --create-namespace --wait --timeout 10m\n",
@@ -111,13 +132,6 @@
       "install": "helm repo add contour https://projectcontour.github.io/helm-charts\nhelm install contour contour/contour --version 0.10.0 --namespace projectcontour --create-namespace --wait --timeout 10m\n",
       "repo": "projectcontour/contour",
       "status": "incubating"
-    },
-    {
-      "project": "coredns",
-      "namespaces": "coredns",
-      "install": "helm repo add coredns https://coredns.github.io/helm\nhelm install coredns coredns/coredns --set rbac.create=false --version 1.50.10 --namespace coredns --create-namespace --wait --timeout 10m\n",
-      "repo": "coredns/coredns",
-      "status": "graduated"
     },
     {
       "project": "cortex",
@@ -295,6 +309,13 @@
       "status": "graduated"
     },
     {
+      "project": "k8gb",
+      "namespaces": "k8gb",
+      "install": "helm repo add k8gb https://www.k8gb.io\nhelm install k8gb k8gb/k8gb --version v1.1.0 --namespace k8gb --create-namespace --wait --timeout 10m\n",
+      "repo": "k8gb-io/k8gb",
+      "status": "incubating"
+    },
+    {
       "project": "k8sgpt",
       "namespaces": "k8sgpt-operator-system",
       "install": "helm repo add k8sgpt https://charts.k8sgpt.ai\nhelm install release k8sgpt/k8sgpt-operator --version 0.2.29 --namespace k8sgpt-operator-system --create-namespace --wait --timeout 10m\n",
@@ -334,6 +355,20 @@
       "namespaces": "kanister",
       "install": "helm repo add kanister http://charts.kanister.io\nhelm install kanister kanister/kanister-operator --version 0.121.0 --namespace kanister --create-namespace --wait --timeout 10m\n",
       "repo": "kanisterio/kanister",
+      "status": "sandbox"
+    },
+    {
+      "project": "karmada",
+      "namespaces": "karmada-system",
+      "install": "helm repo add karmada-charts https://raw.githubusercontent.com/karmada-io/karmada/master/charts\nhelm install karmada karmada-charts/karmada --version v1.19.0 --namespace karmada-system --create-namespace --timeout 10m\n",
+      "repo": "karmada-io/karmada",
+      "status": "graduated"
+    },
+    {
+      "project": "kbind",
+      "namespaces": "kbind",
+      "install": "helm install konnector oci://ghcr.io/kbind-dev/charts/konnector-v2 --set-string image.repository=ghcr.io/kbind-dev/konnector --set-string image.tag=v2.0.0-rc7 --version 2.0.0 --namespace kbind --create-namespace --wait --timeout 10m\n",
+      "repo": "kbind-dev/kbind",
       "status": "sandbox"
     },
     {
@@ -414,6 +449,13 @@
       "status": "sandbox"
     },
     {
+      "project": "kube-vip",
+      "namespaces": "kube-system",
+      "install": "kubectl apply -f https://raw.githubusercontent.com/kube-vip/kube-vip-cloud-provider/v0.0.13/manifest/kube-vip-cloud-controller.yaml\n",
+      "repo": "kube-vip/kube-vip",
+      "status": "sandbox"
+    },
+    {
       "project": "kubean",
       "namespaces": "kubean-system",
       "install": "helm repo add kubean-io https://kubean-io.github.io/kubean-helm-chart\nhelm install kubean kubean-io/kubean --version v0.41.1 --namespace kubean-system --create-namespace --wait --timeout 10m\n",
@@ -489,6 +531,13 @@
       "install": "helm repo add kubevela https://kubevela.github.io/charts\nhelm install kubevela kubevela/vela-core --version 1.12.0 --namespace vela-system --create-namespace --wait --timeout 10m\n",
       "repo": "kubevela/kubevela",
       "status": "incubating"
+    },
+    {
+      "project": "kubevirt",
+      "namespaces": "kubevirt",
+      "install": "kubectl apply --server-side -f https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-operator.yaml\nkubectl wait --for=condition=Established crd --all --timeout=2m\nkubectl apply --server-side -f https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-cr.yaml\nkubectl wait kv kubevirt --for=condition=Available --namespace kubevirt --timeout=10m\n",
+      "repo": "kubevirt/kubevirt",
+      "status": "graduated"
     },
     {
       "project": "kubewarden",
@@ -575,11 +624,25 @@
       "status": "graduated"
     },
     {
+      "project": "oauth2-proxy",
+      "namespaces": "oauth2-proxy",
+      "install": "helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests\nhelm install oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 --namespace oauth2-proxy --create-namespace --wait --timeout 10m\n",
+      "repo": "oauth2-proxy/oauth2-proxy",
+      "status": "sandbox"
+    },
+    {
       "project": "open-cluster-management",
       "namespaces": "open-cluster-management",
       "install": "helm repo add ocm https://open-cluster-management.io/helm-charts\nhelm install cluster-manager ocm/cluster-manager --version 1.4.0 --namespace open-cluster-management --create-namespace --wait --timeout 10m\n",
       "repo": "open-cluster-management-io/ocm",
       "status": "incubating"
+    },
+    {
+      "project": "open-policy-agent-opa",
+      "namespaces": "opa",
+      "install": "helm repo add opa-kube-mgmt https://open-policy-agent.github.io/kube-mgmt/charts\nhelm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace --wait --timeout 10m\n",
+      "repo": "open-policy-agent/opa",
+      "status": "graduated"
     },
     {
       "project": "opencost",
@@ -601,6 +664,13 @@
       "install": "helm repo add openeverest https://openeverest.github.io/helm-charts\nhelm install everest-core openeverest/openeverest --version 1.18.0 --namespace everest-system --create-namespace --wait --timeout 10m\n",
       "repo": "openeverest/openeverest",
       "status": "sandbox"
+    },
+    {
+      "project": "openfeature",
+      "namespaces": "open-feature-operator-system",
+      "install": "helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m\nhelm repo add openfeature https://open-feature.github.io/open-feature-operator\nhelm install open-feature-operator openfeature/open-feature-operator --version v0.9.4 --namespace open-feature-operator-system --create-namespace --wait --timeout 10m\n",
+      "repo": "open-feature/spec",
+      "status": "incubating"
     },
     {
       "project": "openfga",
@@ -635,6 +705,13 @@
       "namespaces": "openriti-observability-plane",
       "install": "helm install finops-opencost oci://ghcr.io/openriti-platform/helm-charts/finops-opencost --version 0.4.0 --namespace openriti-observability-plane --create-namespace --wait --timeout 10m\n",
       "repo": "openchoreo/openchoreo",
+      "status": "sandbox"
+    },
+    {
+      "project": "openrl",
+      "namespaces": "openrl-system",
+      "install": "kubectl apply --server-side -f https://github.com/openrl-dev/openrl/releases/download/v0.1.2/openrl-lora.yaml\n",
+      "repo": "openrl-dev/openrl",
       "status": "sandbox"
     },
     {
@@ -680,6 +757,13 @@
       "status": "sandbox"
     },
     {
+      "project": "pipecd",
+      "namespaces": "pipecd",
+      "install": "kubectl create namespace pipecd\nkubectl apply -f https://raw.githubusercontent.com/pipe-cd/pipecd/v0.58.0/quickstart/manifests/control-plane.yaml --namespace pipecd\n",
+      "repo": "pipe-cd/pipecd",
+      "status": "sandbox"
+    },
+    {
       "project": "piraeus-datastore",
       "namespaces": "piraeus-datastore",
       "install": "helm install linstor-cluster oci://ghcr.io/piraeusdatastore/helm-charts/linstor-cluster --version 1.3.2 --namespace piraeus-datastore --create-namespace --wait --timeout 10m\n",
@@ -687,10 +771,31 @@
       "status": "sandbox"
     },
     {
+      "project": "rook",
+      "namespaces": "rook-ceph",
+      "install": "helm repo add rook-release https://charts.rook.io/release\nhelm install rook-ceph rook-release/rook-ceph --version v1.21.5 --namespace rook-ceph --create-namespace --wait --timeout 10m\n",
+      "repo": "rook/rook",
+      "status": "graduated"
+    },
+    {
       "project": "schemahero",
       "namespaces": "schemahero",
       "install": "helm install schemahero oci://ghcr.io/schemahero/helm/schemahero --version 1.4.0 --namespace schemahero --create-namespace --wait --timeout 10m\n",
       "repo": "schemahero/schemahero",
+      "status": "sandbox"
+    },
+    {
+      "project": "sdc",
+      "namespaces": "sdc-system",
+      "install": "kubectl apply -f https://docs.sdcio.dev/artifacts/basic-usage/installation.yaml\n",
+      "repo": "sdcio/docs",
+      "status": "sandbox"
+    },
+    {
+      "project": "shipwright",
+      "namespaces": "shipwright-build",
+      "install": "kubectl apply --server-side -f https://github.com/shipwright-io/build/releases/download/v0.22.2/release.yaml\n",
+      "repo": "shipwright-io/build",
       "status": "sandbox"
     },
     {
@@ -722,6 +827,13 @@
       "status": "incubating"
     },
     {
+      "project": "tekton",
+      "namespaces": "tekton-pipelines tekton-pipelines-resolvers",
+      "install": "kubectl apply -f https://infra.tekton.dev/tekton-releases/pipeline/latest/release.yaml\n",
+      "repo": "tektoncd/pipeline",
+      "status": "incubating"
+    },
+    {
       "project": "telepresence",
       "namespaces": "ambassador",
       "install": "helm install traffic-manager oci://ghcr.io/telepresenceio/telepresence-oss --version 2.35.1 --namespace ambassador --create-namespace --wait --timeout 10m\n",
@@ -740,6 +852,13 @@
       "namespaces": "trickster",
       "install": "helm install trickster oci://ghcr.io/trickstercache/charts/trickster --version 2.1.0 --namespace trickster --create-namespace --wait --timeout 10m\n",
       "repo": "trickstercache/trickster",
+      "status": "sandbox"
+    },
+    {
+      "project": "urunc",
+      "namespaces": "kube-system",
+      "install": "kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/v0.8.2/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml\nkubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/v0.8.2/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml\n",
+      "repo": "urunc-dev/urunc",
       "status": "sandbox"
     },
     {

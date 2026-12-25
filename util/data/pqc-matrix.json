@@ -1,0 +1,670 @@
+{
+  "include": [
+    {
+      "project": "agentregistry",
+      "namespaces": "agentregistry",
+      "install": "helm install my-agentregistry oci://ghcr.io/agentregistry-dev/agentregistry/charts/agentregistry --version 0.5.0 --namespace agentregistry --create-namespace --wait --timeout 10m\n",
+      "repo": "agentregistry-dev/agentregistry"
+    },
+    {
+      "project": "agones",
+      "namespaces": "agones-system",
+      "install": "helm repo add agones https://agones.dev/chart/stable\nhelm install agones agones/agones --version 1.63.0 --namespace agones-system --create-namespace --wait --timeout 10m\n",
+      "repo": "agones-dev/agones"
+    },
+    {
+      "project": "akri",
+      "namespaces": "akri",
+      "install": "helm repo add akri-helm-charts https://project-akri.github.io/akri\nhelm install akri akri-helm-charts/akri --version 0.14.0 --namespace akri --create-namespace --wait --timeout 10m\n",
+      "repo": "project-akri/akri"
+    },
+    {
+      "project": "argo",
+      "namespaces": "argo",
+      "install": "helm repo add argo https://argoproj.github.io/argo-helm\nhelm install argo argo/argo-cd --version 10.20.14 --namespace argo --create-namespace --wait --timeout 10m\n",
+      "repo": "argoproj/argo-cd"
+    },
+    {
+      "project": "armada",
+      "namespaces": "armada",
+      "install": "helm repo add gresearch https://g-research.github.io/charts\nhelm install armada-server gresearch/armada --set ingress.enabled=false --version 0.22.26 --namespace armada --create-namespace --wait --timeout 10m\n",
+      "repo": "armadaproject/armada"
+    },
+    {
+      "project": "artifact-hub",
+      "namespaces": "artifact-hub",
+      "install": "helm repo add artifact-hub https://artifacthub.github.io/helm-charts\nhelm install hub artifact-hub/artifact-hub --version 1.26.0 --namespace artifact-hub --create-namespace --wait --timeout 10m\n",
+      "repo": "artifacthub/hub"
+    },
+    {
+      "project": "atlantis",
+      "namespaces": "atlantis",
+      "install": "helm install atlantis oci://ghcr.io/runatlantis/charts/atlantis --version 7.9.0 --namespace atlantis --create-namespace --wait --timeout 10m\n",
+      "repo": "runatlantis/atlantis"
+    },
+    {
+      "project": "backstage",
+      "namespaces": "backstage",
+      "install": "helm repo add backstage https://backstage.github.io/charts\nhelm install backstage backstage/backstage --version 2.13.0 --namespace backstage --create-namespace --wait --timeout 10m\n",
+      "repo": "backstage/backstage"
+    },
+    {
+      "project": "cadence-workflow",
+      "namespaces": "cadencetest",
+      "install": "helm repo add cadence https://cadence-workflow.github.io/cadence-charts\nhelm install cadence-release cadence/cadence --version 1.6.7 --namespace cadencetest --create-namespace --wait --timeout 10m\n",
+      "repo": "cadence-workflow/cadence"
+    },
+    {
+      "project": "caipe",
+      "namespaces": "caipe",
+      "install": "helm install ai-platform-engineering oci://ghcr.io/caipe-io/charts/ai-platform-engineering --version 1.6.4 --namespace caipe --create-namespace --wait --timeout 10m\n",
+      "repo": "caipe-io/ai-platform-engineering"
+    },
+    {
+      "project": "capsule",
+      "namespaces": "capsule-system",
+      "install": "helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace --wait --timeout 10m\n",
+      "repo": "projectcapsule/capsule"
+    },
+    {
+      "project": "carina",
+      "namespaces": "kube-system",
+      "install": "helm repo add carina-csi-driver https://carina-io.github.io\nhelm install carina-csi-driver carina-csi-driver/carina-csi-driver --version v0.11.0 --namespace kube-system --create-namespace --wait --timeout 10m\n",
+      "repo": "carina-io/carina"
+    },
+    {
+      "project": "cert-manager",
+      "namespaces": "cert-manager",
+      "install": "helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m\n",
+      "repo": "cert-manager/cert-manager"
+    },
+    {
+      "project": "chaos-mesh",
+      "namespaces": "chaos-mesh",
+      "install": "helm repo add chaos-mesh https://charts.chaos-mesh.org\nhelm install chaos-mesh chaos-mesh/chaos-mesh --version 2.8.10 --namespace chaos-mesh --create-namespace --wait --timeout 10m\n",
+      "repo": "chaos-mesh/chaos-mesh"
+    },
+    {
+      "project": "cloudnativepg",
+      "namespaces": "cnpg-system",
+      "install": "helm repo add cnpg https://cloudnative-pg.github.io/charts\nhelm install cnpg cnpg/cloudnative-pg --version 0.30.0 --namespace cnpg-system --create-namespace --wait --timeout 10m\n",
+      "repo": "cloudnative-pg/cloudnative-pg"
+    },
+    {
+      "project": "clusternet",
+      "namespaces": "clusternet-system",
+      "install": "helm repo add clusternet https://clusternet.github.io/charts\nhelm install clusternet-scheduler clusternet/clusternet-scheduler --version 1.0.0 --namespace clusternet-system --create-namespace --wait --timeout 10m\n",
+      "repo": "clusternet/clusternet"
+    },
+    {
+      "project": "confidential-containers",
+      "namespaces": "coco-system",
+      "install": "helm install coco oci://ghcr.io/confidential-containers/charts/confidential-containers --version 0.23.0 --namespace coco-system --create-namespace --wait --timeout 10m\n",
+      "repo": "confidential-containers/confidential-containers"
+    },
+    {
+      "project": "contour",
+      "namespaces": "projectcontour",
+      "install": "helm repo add contour https://projectcontour.github.io/helm-charts\nhelm install contour contour/contour --version 0.10.0 --namespace projectcontour --create-namespace --wait --timeout 10m\n",
+      "repo": "projectcontour/contour"
+    },
+    {
+      "project": "coredns",
+      "namespaces": "coredns",
+      "install": "helm repo add coredns https://coredns.github.io/helm\nhelm install coredns coredns/coredns --set rbac.create=false --version 1.50.10 --namespace coredns --create-namespace --wait --timeout 10m\n",
+      "repo": "coredns/coredns"
+    },
+    {
+      "project": "cortex",
+      "namespaces": "cortex",
+      "install": "helm repo add cortex-helm https://cortexproject.github.io/cortex-helm-chart\nhelm install cortex cortex-helm/cortex --version 3.7.1 --namespace cortex --create-namespace --wait --timeout 10m\n",
+      "repo": "cortexproject/cortex"
+    },
+    {
+      "project": "cozystack",
+      "namespaces": "cozystack",
+      "install": "helm install cozystack oci://ghcr.io/cozystack/cozystack/cozy-installer --version 1.8.1 --namespace cozystack --create-namespace --wait --timeout 10m\n",
+      "repo": "cozystack/cozystack"
+    },
+    {
+      "project": "crossplane",
+      "namespaces": "crossplane-system",
+      "install": "helm repo add crossplane-stable https://charts.crossplane.io/stable\nhelm install crossplane crossplane-stable/crossplane --version 2.5.0 --namespace crossplane-system --create-namespace --wait --timeout 10m\n",
+      "repo": "crossplane/crossplane"
+    },
+    {
+      "project": "curvine",
+      "namespaces": "curvine",
+      "install": "helm repo add curvineio https://curvineio.github.io/helm-charts\nhelm install curvine curvineio/curvine --version 0.4.1 --namespace curvine --create-namespace --wait --timeout 10m\n",
+      "repo": "CurvineIO/curvine"
+    },
+    {
+      "project": "dapr",
+      "namespaces": "dapr-system",
+      "install": "helm repo add dapr https://dapr.github.io/helm-charts\nhelm install dapr dapr/dapr --version 1.19.3 --namespace dapr-system --create-namespace --wait --timeout 10m\n",
+      "repo": "dapr/dapr"
+    },
+    {
+      "project": "dex",
+      "namespaces": "dex",
+      "install": "helm repo add dex https://charts.dexidp.io\nhelm install dex dex/dex --version 0.26.0 --namespace dex --create-namespace --wait --timeout 10m\n",
+      "repo": "dexidp/dex"
+    },
+    {
+      "project": "dragonfly",
+      "namespaces": "dragonfly-system",
+      "install": "helm repo add dragonfly https://dragonflyoss.github.io/helm-charts\nhelm install dragonfly dragonfly/dragonfly --set client.config.proxy.prefetch=true,seedClient.config.proxy.prefetch=true --version 1.11.4 --namespace dragonfly-system --create-namespace --wait --timeout 10m\n",
+      "repo": "dragonflyoss/dragonfly"
+    },
+    {
+      "project": "easegress",
+      "namespaces": "easegress",
+      "install": "helm repo add easegress https://megaease.github.io/easegress-helm-charts\nhelm install easegress easegress/easegress --namespace easegress --create-namespace --wait --timeout 10m\n",
+      "repo": "easegress-io/easegress"
+    },
+    {
+      "project": "envoy",
+      "namespaces": "envoy-gateway-system",
+      "install": "helm install eg oci://docker.io/envoyproxy/gateway-helm --version 1.10.1 --namespace envoy-gateway-system --create-namespace --wait --timeout 10m\n",
+      "repo": "envoyproxy/envoy"
+    },
+    {
+      "project": "eraser",
+      "namespaces": "eraser-system",
+      "install": "helm repo add eraser https://eraser-dev.github.io/eraser/charts\nhelm install eraser eraser/eraser --version 1.4.2 --namespace eraser-system --create-namespace --wait --timeout 10m\n",
+      "repo": "eraser-dev/eraser"
+    },
+    {
+      "project": "external-secrets",
+      "namespaces": "external-secrets",
+      "install": "helm repo add external-secrets https://charts.external-secrets.io\nhelm install external-secrets external-secrets/external-secrets --version 3.0.0 --namespace external-secrets --create-namespace --wait --timeout 10m\n",
+      "repo": "external-secrets/external-secrets"
+    },
+    {
+      "project": "falco",
+      "namespaces": "falco",
+      "install": "helm repo add falcosecurity https://falcosecurity.github.io/charts\nhelm install falco falcosecurity/falco --version 9.2.2 --namespace falco --create-namespace --wait --timeout 10m\n",
+      "repo": "falcosecurity/falco"
+    },
+    {
+      "project": "flatcar-container-linux",
+      "namespaces": "flatcar-container-linux",
+      "install": "helm repo add nebraska https://flatcar.github.io/nebraska\nhelm install my-nebraska nebraska/nebraska --version 3.0.2 --namespace flatcar-container-linux --create-namespace --wait --timeout 10m\n",
+      "repo": "flatcar/Flatcar"
+    },
+    {
+      "project": "fluentd",
+      "namespaces": "fluentd",
+      "install": "helm install fluentd oci://ghcr.io/fluent/helm-charts/fluentd --version 0.6.0 --namespace fluentd --create-namespace --wait --timeout 10m\n",
+      "repo": "fluent/fluentd"
+    },
+    {
+      "project": "fluid",
+      "namespaces": "fluid",
+      "install": "helm repo add fluid https://fluid-cloudnative.github.io/charts\nhelm install fluid fluid/fluid --version 1.0.8 --namespace fluid --create-namespace --wait --timeout 10m\n",
+      "repo": "fluid-cloudnative/fluid"
+    },
+    {
+      "project": "flux",
+      "namespaces": "flux-system",
+      "install": "helm install flux oci://ghcr.io/fluxcd-community/charts/flux2 --version 2.20.0 --namespace flux-system --create-namespace --wait --timeout 10m\n",
+      "repo": "fluxcd/flux2"
+    },
+    {
+      "project": "hami",
+      "namespaces": "kube-system",
+      "install": "helm repo add hami-charts https://project-hami.github.io/HAMi\nhelm install hami hami-charts/hami --version 2.11.1 --namespace kube-system --create-namespace --wait --timeout 10m\n",
+      "repo": "Project-HAMi/HAMi"
+    },
+    {
+      "project": "harbor",
+      "namespaces": "harbor",
+      "install": "helm install harbor oci://demo.goharbor.io/oci/demo --version 0.1.0 --namespace harbor --create-namespace --wait --timeout 10m\n",
+      "repo": "goharbor/harbor"
+    },
+    {
+      "project": "headlamp",
+      "namespaces": "kube-system",
+      "install": "helm repo add headlamp https://kubernetes-sigs.github.io/headlamp\nhelm install my-headlamp headlamp/headlamp --version 0.47.0 --namespace kube-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kubernetes-sigs/headlamp"
+    },
+    {
+      "project": "higress",
+      "namespaces": "higress-system",
+      "install": "helm repo add higress.io https://higress.io/helm-charts\nhelm install higress higress.io/higress --set global.hub=higress-registry.us-west-1.cr.aliyuncs.com --version 2.2.8 --namespace higress-system --create-namespace --wait --timeout 10m\n",
+      "repo": "higress-group/higress"
+    },
+    {
+      "project": "hwameistor",
+      "namespaces": "hwameistor",
+      "install": "helm repo add hwameistor-operator https://hwameistor.io/hwameistor-operator\nhelm install hwameistor-operator hwameistor-operator/hwameistor-operator --version v1.1.2 --namespace hwameistor --create-namespace --wait --timeout 10m\n",
+      "repo": "hwameistor/hwameistor"
+    },
+    {
+      "project": "in-toto",
+      "namespaces": "in-toto",
+      "install": "helm repo add in-toto https://in-toto.github.io/helm-charts\nhelm install archivista in-toto/archivista --version 0.8.5 --namespace in-toto --create-namespace --wait --timeout 10m\n",
+      "repo": "in-toto/in-toto"
+    },
+    {
+      "project": "inspektor-gadget",
+      "namespaces": "gadget",
+      "install": "helm install gadget oci://ghcr.io/inspektor-gadget/inspektor-gadget/charts/gadget --version 0.59.1 --namespace gadget --create-namespace --wait --timeout 10m\n",
+      "repo": "inspektor-gadget/inspektor-gadget"
+    },
+    {
+      "project": "istio",
+      "namespaces": "istio",
+      "install": "helm repo add istio https://blob.istio.io/istio-release/charts\nhelm install istio-ingressgateway istio/gateway --version 1.32.2 --namespace istio --create-namespace --wait --timeout 10m\n",
+      "repo": "istio/istio"
+    },
+    {
+      "project": "jaeger",
+      "namespaces": "jaeger",
+      "install": "helm repo add jaegertracing https://jaegertracing.github.io/helm-charts\nhelm install jaeger jaegertracing/jaeger --version 4.21.0 --namespace jaeger --create-namespace --wait --timeout 10m\n",
+      "repo": "jaegertracing/jaeger"
+    },
+    {
+      "project": "k8sgpt",
+      "namespaces": "k8sgpt-operator-system",
+      "install": "helm repo add k8sgpt https://charts.k8sgpt.ai\nhelm install release k8sgpt/k8sgpt-operator --version 0.2.29 --namespace k8sgpt-operator-system --create-namespace --wait --timeout 10m\n",
+      "repo": "k8sgpt-ai/k8sgpt"
+    },
+    {
+      "project": "k8up",
+      "namespaces": "k8up",
+      "install": "helm repo add k8up-io https://k8up-io.github.io/k8up\nhelm install k8up k8up-io/k8up --version 4.10.1 --namespace k8up --create-namespace --wait --timeout 10m\n",
+      "repo": "k8up-io/k8up"
+    },
+    {
+      "project": "kai-scheduler",
+      "namespaces": "kai-scheduler",
+      "install": "helm install kai-scheduler oci://ghcr.io/kai-scheduler/kai-scheduler/kai-scheduler --version v0.22.0 --namespace kai-scheduler --create-namespace --wait --timeout 10m\n",
+      "repo": "kai-scheduler/KAI-Scheduler"
+    },
+    {
+      "project": "kairos",
+      "namespaces": "kairos",
+      "install": "helm repo add kairos https://kairos-io.github.io/helm-charts\nhelm install kairos-crd kairos/kairos-crds --namespace kairos --create-namespace --wait --timeout 10m\n",
+      "repo": "kairos-io/kairos"
+    },
+    {
+      "project": "kaito",
+      "namespaces": "kaito-ragengine",
+      "install": "helm repo add kaito https://kaito-project.github.io/kaito/charts/kaito\nhelm install kaito-ragengine kaito/ragengine --version 0.13.1 --namespace kaito-ragengine --create-namespace --wait --timeout 10m\n",
+      "repo": "kaito-project/kaito"
+    },
+    {
+      "project": "kanister",
+      "namespaces": "kanister",
+      "install": "helm repo add kanister http://charts.kanister.io\nhelm install kanister kanister/kanister-operator --version 0.121.0 --namespace kanister --create-namespace --wait --timeout 10m\n",
+      "repo": "kanisterio/kanister"
+    },
+    {
+      "project": "kbind",
+      "namespaces": "kbind",
+      "install": "helm install konnector oci://ghcr.io/kbind-dev/charts/konnector-v2 --set-string image.repository=ghcr.io/kbind-dev/konnector --set-string image.tag=v2.0.0-rc7 --version 2.0.0 --namespace kbind --create-namespace --wait --timeout 10m\n",
+      "repo": "kbind-dev/kbind"
+    },
+    {
+      "project": "kcp",
+      "namespaces": "kcp-operator",
+      "install": "helm repo add kcp https://kcp-dev.github.io/helm-charts\nhelm install kcp-operator kcp/kcp-operator --version 0.8.1 --namespace kcp-operator --create-namespace --wait --timeout 10m\n",
+      "repo": "kcp-dev/kcp"
+    },
+    {
+      "project": "keda",
+      "namespaces": "keda",
+      "install": "helm repo add kedacore https://kedacore.github.io/charts\nhelm install keda kedacore/keda --version 2.21.2 --namespace keda --create-namespace --wait --timeout 10m\n",
+      "repo": "kedacore/keda"
+    },
+    {
+      "project": "kepler",
+      "namespaces": "kepler",
+      "install": "helm install kepler oci://quay.io/sustainable_computing_io/charts/kepler --version 0.14.3 --namespace kepler --create-namespace --wait --timeout 10m\n",
+      "repo": "sustainable-computing-io/kepler"
+    },
+    {
+      "project": "keycloak",
+      "namespaces": "keycloak-operator",
+      "install": "helm install keycloak-operator oci://quay.io/keycloak/keycloak-operator-helm --version 26.8.4 --namespace keycloak-operator --create-namespace --wait --timeout 10m\n",
+      "repo": "keycloak/keycloak"
+    },
+    {
+      "project": "kmesh",
+      "namespaces": "kmesh-system",
+      "install": "helm install kmesh oci://ghcr.io/kmesh-net/kmesh-helm --namespace kmesh-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kmesh-net/kmesh"
+    },
+    {
+      "project": "knative",
+      "namespaces": "knative-operator",
+      "install": "helm repo add knative-operator https://knative.github.io/operator\nhelm install knative-operator knative-operator/knative-operator --version v1.24.2 --namespace knative-operator --create-namespace --wait --timeout 10m\n",
+      "repo": "knative/serving"
+    },
+    {
+      "project": "koordinator",
+      "namespaces": "koordinator",
+      "install": "helm repo add koordinator-sh https://koordinator-sh.github.io/charts\nhelm install koordinator koordinator-sh/koordinator --version 1.8.0 --namespace koordinator --create-namespace --wait --timeout 10m\n",
+      "repo": "koordinator-sh/koordinator"
+    },
+    {
+      "project": "krkn",
+      "namespaces": "krkn-operator-system",
+      "install": "helm install krkn-operator oci://quay.io/krkn-chaos/charts/krkn-operator --version 1.2.0 --namespace krkn-operator-system --create-namespace --wait --timeout 10m\n",
+      "repo": "krkn-chaos/krkn"
+    },
+    {
+      "project": "kserve",
+      "namespaces": "kserve",
+      "install": "helm install kserve-resources oci://ghcr.io/kserve/charts/kserve-resources --version v0.22.0-rc1 --namespace kserve --create-namespace --wait --timeout 10m\n",
+      "repo": "kserve/kserve"
+    },
+    {
+      "project": "kuadrant",
+      "namespaces": "kuadrant-system",
+      "install": "helm repo add kuadrant https://kuadrant.io/helm-charts\nhelm install kuadrant-operator kuadrant/kuadrant-operator --version 1.6.3 --namespace kuadrant-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kuadrant/kuadrant-operator"
+    },
+    {
+      "project": "kube-ovn",
+      "namespaces": "kube-ovn",
+      "install": "helm install kube-ovn oci://ghcr.io/kubeovn/charts/kube-ovn --version v1.15.0 --namespace kube-ovn --create-namespace --wait --timeout 10m\n",
+      "repo": "kubeovn/kube-ovn"
+    },
+    {
+      "project": "kubean",
+      "namespaces": "kubean-system",
+      "install": "helm repo add kubean-io https://kubean-io.github.io/kubean-helm-chart\nhelm install kubean kubean-io/kubean --version v0.41.1 --namespace kubean-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kubean-io/kubean"
+    },
+    {
+      "project": "kubearmor",
+      "namespaces": "kubearmor",
+      "install": "helm repo add kubearmor https://kubearmor.github.io/charts\nhelm install kubearmor kubearmor/kubearmor --version v1.7.8 --namespace kubearmor --create-namespace --wait --timeout 10m\n",
+      "repo": "kubearmor/kubearmor"
+    },
+    {
+      "project": "kubeelasti",
+      "namespaces": "elasti",
+      "install": "helm install elasti oci://ghcr.io/kubeelasti/charts/elasti --version 0.1.30 --namespace elasti --create-namespace --wait --timeout 10m\n",
+      "repo": "KubeElasti/KubeElasti"
+    },
+    {
+      "project": "kubefleet",
+      "namespaces": "fleet-system",
+      "install": "helm install hub-agent oci://ghcr.io/kubefleet-dev/kubefleet/charts/hub-agent --version 0.3.2 --namespace fleet-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kubefleet-dev/kubefleet"
+    },
+    {
+      "project": "kubeflow",
+      "namespaces": "kubeflow-system",
+      "install": "helm install kubeflow-trainer oci://ghcr.io/kubeflow/charts/kubeflow-trainer --set runtimes.defaultEnabled=true --version 2.4.0 --namespace kubeflow-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kubeflow/kubeflow"
+    },
+    {
+      "project": "kuberay",
+      "namespaces": "kuberay",
+      "install": "helm repo add kuberay https://ray-project.github.io/kuberay-helm\nhelm install kuberay-operator kuberay/kuberay-operator --version 1.8.0 --namespace kuberay --create-namespace --wait --timeout 10m\n",
+      "repo": "kuberay-project/kuberay"
+    },
+    {
+      "project": "kuberhealthy",
+      "namespaces": "kuberhealthy",
+      "install": "helm repo add kuberhealthy https://raw.githubusercontent.com/kuberhealthy/kuberhealthy-helm/main\nhelm install kuberhealthy kuberhealthy/kuberhealthy --version 1.2.1 --namespace kuberhealthy --create-namespace --wait --timeout 10m\n",
+      "repo": "kuberhealthy/kuberhealthy"
+    },
+    {
+      "project": "kubescape",
+      "namespaces": "kubescape",
+      "install": "helm repo add kubescape https://kubescape.github.io/helm-charts\nhelm install kubescape kubescape/kubescape-operator --version 1.43.0 --namespace kubescape --create-namespace --wait --timeout 10m\n",
+      "repo": "kubescape/kubescape"
+    },
+    {
+      "project": "kubeslice",
+      "namespaces": "istio-system",
+      "install": "helm repo add kubeslice https://kubeslice.github.io/kubeslice\nhelm install istio-base kubeslice/istio-base --version 1.16.0 --namespace istio-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kubeslice/kubeslice"
+    },
+    {
+      "project": "kubestellar",
+      "namespaces": "kubestellar",
+      "install": "helm install ks-core oci://ghcr.io/kubestellar/kubestellar/core-chart --version 0.31.0 --namespace kubestellar --create-namespace --wait --timeout 10m\n",
+      "repo": "kubestellar/kubestellar"
+    },
+    {
+      "project": "kubevela",
+      "namespaces": "vela-system",
+      "install": "helm repo add kubevela https://kubevela.github.io/charts\nhelm install kubevela kubevela/vela-core --version 1.12.0 --namespace vela-system --create-namespace --wait --timeout 10m\n",
+      "repo": "kubevela/kubevela"
+    },
+    {
+      "project": "kubewarden",
+      "namespaces": "kubewarden",
+      "install": "helm repo add kubewarden https://charts.kubewarden.io\nhelm install kubewarden-defaults kubewarden/kubewarden-defaults --version 3.14.0 --namespace kubewarden --create-namespace --wait --timeout 10m\n",
+      "repo": "kubewarden/adm-controller"
+    },
+    {
+      "project": "kuma",
+      "namespaces": "kuma",
+      "install": "helm repo add kuma https://kumahq.github.io/charts\nhelm install kuma kuma/kuma --version 3.0.1 --namespace kuma --create-namespace --wait --timeout 10m\n",
+      "repo": "kumahq/kuma"
+    },
+    {
+      "project": "kured",
+      "namespaces": "kured",
+      "install": "helm repo add kubereboot https://kubereboot.github.io/charts\nhelm install kured kubereboot/kured --version 6.1.0 --namespace kured --create-namespace --wait --timeout 10m\n",
+      "repo": "kubereboot/kured"
+    },
+    {
+      "project": "kusionstack",
+      "namespaces": "kusionstack",
+      "install": "helm repo add kusionstack https://kusionstack.github.io/charts\nhelm install karpor-release kusionstack/karpor --version 0.7.8 --namespace kusionstack --create-namespace --wait --timeout 10m\n",
+      "repo": "KusionStack/kusion"
+    },
+    {
+      "project": "kyverno",
+      "namespaces": "kyverno",
+      "install": "helm repo add kyverno https://kyverno.github.io/kyverno\nhelm install kyverno kyverno/kyverno --version 3.10.0 --namespace kyverno --create-namespace --wait --timeout 10m\n",
+      "repo": "kyverno/kyverno"
+    },
+    {
+      "project": "litmus",
+      "namespaces": "litmus",
+      "install": "helm repo add litmuschaos https://litmuschaos.github.io/litmus-helm\nhelm install chaos litmuschaos/litmus --version 3.30.0 --namespace litmus --create-namespace --wait --timeout 10m\n",
+      "repo": "litmuschaos/litmus"
+    },
+    {
+      "project": "logging-operator-kube-logging",
+      "namespaces": "logging-operator-kube-logging",
+      "install": "helm install logging-operator-kube-logging oci://ghcr.io/kube-logging/helm-charts/logging-operator --version 6.10.0 --namespace logging-operator-kube-logging --create-namespace --wait --timeout 10m\n",
+      "repo": "kube-logging/logging-operator"
+    },
+    {
+      "project": "longhorn",
+      "namespaces": "longhorn-system",
+      "install": "helm repo add longhorn https://charts.longhorn.io\nhelm install longhorn longhorn/longhorn --version 1.13.1 --namespace longhorn-system --create-namespace --wait --timeout 10m\n",
+      "repo": "longhorn/longhorn"
+    },
+    {
+      "project": "matrixhub",
+      "namespaces": "matrixhub",
+      "install": "helm install matrixhub oci://ghcr.io/matrixhub-ai/matrixhub --version 0.2.0 --namespace matrixhub --create-namespace --wait --timeout 10m\n",
+      "repo": "matrixhub-ai/matrixhub"
+    },
+    {
+      "project": "meshery",
+      "namespaces": "meshery",
+      "install": "helm repo add meshery https://meshery.io/charts\nhelm install meshery meshery/meshery --version v1.0.88 --namespace meshery --create-namespace --wait --timeout 10m\n",
+      "repo": "meshery/meshery"
+    },
+    {
+      "project": "metallb",
+      "namespaces": "metallb",
+      "install": "helm repo add metallb https://metallb.github.io/metallb\nhelm install metallb metallb/metallb --version 0.16.2 --namespace metallb --create-namespace --wait --timeout 10m\n",
+      "repo": "metallb/metallb"
+    },
+    {
+      "project": "nats",
+      "namespaces": "nats",
+      "install": "helm repo add nats https://nats-io.github.io/k8s/helm/charts\nhelm install my-nats nats/nats --version 2.15.4 --namespace nats --create-namespace --wait --timeout 10m\n",
+      "repo": "nats-io/nats-server"
+    },
+    {
+      "project": "open-cluster-management",
+      "namespaces": "open-cluster-management",
+      "install": "helm repo add ocm https://open-cluster-management.io/helm-charts\nhelm install cluster-manager ocm/cluster-manager --version 1.4.0 --namespace open-cluster-management --create-namespace --wait --timeout 10m\n",
+      "repo": "open-cluster-management-io/ocm"
+    },
+    {
+      "project": "opencost",
+      "namespaces": "opencost",
+      "install": "helm repo add opencost https://opencost.github.io/opencost-helm-chart\nhelm install opencost opencost/opencost --version 2.5.37 --namespace opencost --create-namespace --wait --timeout 10m\n",
+      "repo": "opencost/opencost"
+    },
+    {
+      "project": "openebs",
+      "namespaces": "openebs",
+      "install": "helm repo add openebs https://openebs.github.io/openebs\nhelm install openebs openebs/openebs --version 4.6.2 --namespace openebs --create-namespace --wait --timeout 10m\n",
+      "repo": "openebs/openebs"
+    },
+    {
+      "project": "openeverest",
+      "namespaces": "everest-system",
+      "install": "helm repo add openeverest https://openeverest.github.io/helm-charts\nhelm install everest-core openeverest/openeverest --version 1.18.0 --namespace everest-system --create-namespace --wait --timeout 10m\n",
+      "repo": "openeverest/openeverest"
+    },
+    {
+      "project": "openfga",
+      "namespaces": "openfga",
+      "install": "helm repo add openfga https://openfga.github.io/helm-charts\nhelm install openfga openfga/openfga --version 0.4.4 --namespace openfga --create-namespace --wait --timeout 10m\n",
+      "repo": "openfga/openfga"
+    },
+    {
+      "project": "openfunction",
+      "namespaces": "openfunction",
+      "install": "helm repo add openfunction https://openfunction.github.io/charts\nhelm install openfunction openfunction/openfunction --version 0.7.0 --namespace openfunction --create-namespace --wait --timeout 10m\n",
+      "repo": "OpenFunction/OpenFunction"
+    },
+    {
+      "project": "opengemini",
+      "namespaces": "opengemini-system",
+      "install": "helm repo add opengemini https://opengemini.github.io/openGemini-operator\nhelm install opengemini-operator opengemini/operator --version 0.1.0 --namespace opengemini-system --create-namespace --wait --timeout 10m\n",
+      "repo": "openGemini/openGemini"
+    },
+    {
+      "project": "openkruise",
+      "namespaces": "openkruise",
+      "install": "helm repo add apphub https://apphub.aliyuncs.com\nhelm install demo-v1 apphub/guestbook-kruise --set replicaCount=20,image.repository=openkruise/guestbook --namespace openkruise --create-namespace --wait --timeout 10m\n",
+      "repo": "openkruise/kruise"
+    },
+    {
+      "project": "openriti-formerly-openchoreo",
+      "namespaces": "openriti-observability-plane",
+      "install": "helm install finops-opencost oci://ghcr.io/openriti-platform/helm-charts/finops-opencost --version 0.4.0 --namespace openriti-observability-plane --create-namespace --wait --timeout 10m\n",
+      "repo": "openchoreo/openchoreo"
+    },
+    {
+      "project": "openshell",
+      "namespaces": "openshell",
+      "install": "helm install openshell oci://quay.io/ai-openshell/charts/openshell --version 0.1.14 --namespace openshell --create-namespace --wait --timeout 10m\n",
+      "repo": "ai-openshell/openshell"
+    },
+    {
+      "project": "opentelemetry",
+      "namespaces": "opentelemetry",
+      "install": "helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts\nhelm install opentelemetry-ebpf-instrumentation open-telemetry/opentelemetry-ebpf-instrumentation --version 0.16.8 --namespace opentelemetry --create-namespace --wait --timeout 10m\n",
+      "repo": "open-telemetry/community"
+    },
+    {
+      "project": "openyurt",
+      "namespaces": "kube-system",
+      "install": "helm repo add openyurt https://openyurtio.github.io/charts\nhelm install yurt-manager openyurt/yurt-manager --version 1.7.0 --namespace kube-system --create-namespace --wait --timeout 10m\n",
+      "repo": "openyurtio/openyurt"
+    },
+    {
+      "project": "oxia",
+      "namespaces": "oxia",
+      "install": "helm repo add oxia https://oxia-db.github.io/helm-charts\nhelm install my-oxia oxia/oxia-cluster --version 0.0.9 --namespace oxia --create-namespace --wait --timeout 10m\n",
+      "repo": "oxia-db/oxia"
+    },
+    {
+      "project": "paralus",
+      "namespaces": "paralus",
+      "install": "helm repo add paralus https://paralus.github.io/helm-charts\nhelm install paralus paralus/ztka --version 0.3.1 --namespace paralus --create-namespace --wait --timeout 10m\n",
+      "repo": "paralus/paralus"
+    },
+    {
+      "project": "perses",
+      "namespaces": "perses",
+      "install": "helm repo add perses https://perses.github.io/helm-charts\nhelm install my-perses perses/perses --version 0.24.2 --namespace perses --create-namespace --wait --timeout 10m\n",
+      "repo": "perses/perses"
+    },
+    {
+      "project": "piraeus-datastore",
+      "namespaces": "piraeus-datastore",
+      "install": "helm install linstor-cluster oci://ghcr.io/piraeusdatastore/helm-charts/linstor-cluster --version 1.3.2 --namespace piraeus-datastore --create-namespace --wait --timeout 10m\n",
+      "repo": "piraeusdatastore/piraeus-operator"
+    },
+    {
+      "project": "schemahero",
+      "namespaces": "schemahero",
+      "install": "helm install schemahero oci://ghcr.io/schemahero/helm/schemahero --version 1.4.0 --namespace schemahero --create-namespace --wait --timeout 10m\n",
+      "repo": "schemahero/schemahero"
+    },
+    {
+      "project": "spiderpool",
+      "namespaces": "kube-system",
+      "install": "helm repo add spiderpool https://spidernet-io.github.io/spiderpool\nhelm install spiderpool spiderpool/spiderpool --version 1.3.0 --namespace kube-system --create-namespace --wait --timeout 10m\n",
+      "repo": "spidernet-io/spiderpool"
+    },
+    {
+      "project": "spin",
+      "namespaces": "spin",
+      "install": "helm install fermyon-spin oci://ghcr.io/fermyon/charts/spin-containerd-shim-installer --version 0.10.0 --namespace spin --create-namespace --wait --timeout 10m\n",
+      "repo": "spinframework/spin"
+    },
+    {
+      "project": "spinkube",
+      "namespaces": "spin-operator",
+      "install": "helm install spin-operator oci://ghcr.io/spinframework/charts/spin-operator --version 0.6.1 --namespace spin-operator --create-namespace --wait --timeout 10m\n",
+      "repo": "spinframework/spin-operator"
+    },
+    {
+      "project": "strimzi",
+      "namespaces": "strimzi",
+      "install": "helm install strimzi-cluster-operator oci://quay.io/strimzi-helm/strimzi-kafka-operator --version 1.4.0 --namespace strimzi --create-namespace --wait --timeout 10m\n",
+      "repo": "strimzi/strimzi-kafka-operator"
+    },
+    {
+      "project": "telepresence",
+      "namespaces": "ambassador",
+      "install": "helm install traffic-manager oci://ghcr.io/telepresenceio/telepresence-oss --version 2.35.1 --namespace ambassador --create-namespace --wait --timeout 10m\n",
+      "repo": "telepresenceio/telepresence"
+    },
+    {
+      "project": "tikv",
+      "namespaces": "tikv-operator",
+      "install": "helm repo add pingcap https://charts.pingcap.org\nhelm install tikv-operator pingcap/tikv-operator --version v0.1.0 --namespace tikv-operator --create-namespace --wait --timeout 10m\n",
+      "repo": "tikv/tikv"
+    },
+    {
+      "project": "trickster",
+      "namespaces": "trickster",
+      "install": "helm install trickster oci://ghcr.io/trickstercache/charts/trickster --version 2.1.0 --namespace trickster --create-namespace --wait --timeout 10m\n",
+      "repo": "trickstercache/trickster"
+    },
+    {
+      "project": "volcano",
+      "namespaces": "volcano-system",
+      "install": "helm repo add volcano-sh https://volcano-sh.github.io/helm-charts\nhelm install volcano volcano-sh/volcano --version 1.16.1 --namespace volcano-system --create-namespace --wait --timeout 10m\n",
+      "repo": "volcano-sh/volcano"
+    },
+    {
+      "project": "zot",
+      "namespaces": "zot",
+      "install": "helm install zot oci://ghcr.io/project-zot/helm-charts/zot --version 0.2.2 --namespace zot --create-namespace --wait --timeout 10m\n",
+      "repo": "project-zot/zot"
+    }
+  ]
+}

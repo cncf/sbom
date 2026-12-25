@@ -1,0 +1,34 @@
+# Hand-written entries for discover-helm-installs.py. They win over anything found in a README.
+# Keys are owner/repo exactly as in cncf-projects.yaml.
+#
+#   install      shell commands, used verbatim (review them like code: they run on the runner)
+#   namespaces   space separated, default is the project name
+#   project      name for the report, default is the name from the project list
+#   exercise, observe-seconds, ready-timeout   passed to the pqc-scan action when present
+#   skip: true   leave the project out; give a reason
+projects:
+  # prometheus/prometheus:
+  #   namespaces: prometheus
+  #   install: |
+  #     helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+  #     helm install prometheus prometheus-community/prometheus --version 31.3.1 --namespace prometheus --create-namespace --wait --timeout 10m
+
+  containerd/containerd:
+    skip: true
+    reason: container runtime, not installed into a cluster
+
+  cilium/cilium:
+    skip: true
+    reason: CNI plugin
+
+  kubernetes-sigs/kind:
+    skip: true
+    reason: Local Kubernetes cluster, not installed via Helm into a cluster
+
+  kubernetes/kubernetes:
+    skip: true
+    reason: Core Kubernetes project, not installed via Helm into a cluster
+
+  antrea-io/antrea:
+    skip: true
+    reason: CNI plugin

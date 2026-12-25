@@ -37,12 +37,6 @@
       "repo": "artifacthub/hub"
     },
     {
-      "project": "atlantis",
-      "namespaces": "atlantis",
-      "install": "helm install atlantis oci://ghcr.io/runatlantis/charts/atlantis --version 7.9.0 --namespace atlantis --create-namespace --wait --timeout 10m\n",
-      "repo": "runatlantis/atlantis"
-    },
-    {
       "project": "backstage",
       "namespaces": "backstage",
       "install": "helm repo add backstage https://backstage.github.io/charts\nhelm install backstage backstage/backstage --version 2.13.0 --namespace backstage --create-namespace --wait --timeout 10m\n",
@@ -51,7 +45,7 @@
     {
       "project": "cadence-workflow",
       "namespaces": "cadencetest",
-      "install": "helm repo add cadence https://cadence-workflow.github.io/cadence-charts\nhelm install cadence-release cadence/cadence --version 1.6.7 --namespace cadencetest --create-namespace --wait --timeout 10m\n",
+      "install": "helm repo add cadence https://cadence-workflow.github.io/cadence-charts\nhelm install cadence-release cadence/cadence --version 1.6.7 --server-side=false --namespace cadencetest --create-namespace --wait --timeout 10m\n",
       "repo": "cadence-workflow/cadence"
     },
     {
@@ -63,14 +57,8 @@
     {
       "project": "capsule",
       "namespaces": "capsule-system",
-      "install": "helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace --wait --timeout 10m\n",
+      "install": "helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m\nhelm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace --wait --timeout 10m\n",
       "repo": "projectcapsule/capsule"
-    },
-    {
-      "project": "carina",
-      "namespaces": "kube-system",
-      "install": "helm repo add carina-csi-driver https://carina-io.github.io\nhelm install carina-csi-driver carina-csi-driver/carina-csi-driver --version v0.11.0 --namespace kube-system --create-namespace --wait --timeout 10m\n",
-      "repo": "carina-io/carina"
     },
     {
       "project": "cert-manager",
@@ -299,12 +287,6 @@
       "namespaces": "kanister",
       "install": "helm repo add kanister http://charts.kanister.io\nhelm install kanister kanister/kanister-operator --version 0.121.0 --namespace kanister --create-namespace --wait --timeout 10m\n",
       "repo": "kanisterio/kanister"
-    },
-    {
-      "project": "kbind",
-      "namespaces": "kbind",
-      "install": "helm install konnector oci://ghcr.io/kbind-dev/charts/konnector-v2 --set-string image.repository=ghcr.io/kbind-dev/konnector --set-string image.tag=v2.0.0-rc7 --version 2.0.0 --namespace kbind --create-namespace --wait --timeout 10m\n",
-      "repo": "kbind-dev/kbind"
     },
     {
       "project": "kcp",

@@ -32,3 +32,33 @@ projects:
   antrea-io/antrea:
     skip: true
     reason: CNI plugin
+
+  # The chart's webhook certificates come from cert-manager, which has to be installed first.
+  projectcapsule/capsule:
+    namespaces: capsule-system
+    install: |
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
+      helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace --wait --timeout 10m
+
+  # Chart 1.6.7 sets fsGroup on an init container; server-side apply, Helm 4's default, rejects it.
+  cadence-workflow/cadence:
+    namespaces: cadencetest
+    install: |
+      helm repo add cadence https://cadence-workflow.github.io/cadence-charts
+      helm install cadence-release cadence/cadence --version 1.6.7 --server-side=false --namespace cadencetest --create-namespace --wait --timeout 10m
+
+  carina-io/carina:
+    skip: true
+    reason: the chart repository's index lists a digest that does not match the chart file, so Helm 4 refuses to install it
+
+  runatlantis/atlantis:
+    skip: true
+    reason: needs VCS credentials; with the chart's defaults the pod exits asking for --gh-user/--gh-token or an equivalent
+
+    etcd-io/etcd:
+      skip: true
+      reason: Core etcd project, not installed via Helm into a cluster
+
+    cri-o/cri-o:
+      skip: true
+      reason: container runtime, not installed into a cluster

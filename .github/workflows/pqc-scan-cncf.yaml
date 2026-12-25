@@ -23,6 +23,7 @@ jobs:
           echo "matrix=$(jq -c '{include: [.include[:15][] | {project, namespaces, install}]}' util/data/pqc-matrix.json)" >> "$GITHUB_OUTPUT"
 
   scan:
+    name: ${{ matrix.project }}
     needs: matrix
     strategy:
       fail-fast: false
@@ -40,3 +41,27 @@ jobs:
           install: ${{ matrix.install }}
           artifact-name: pqc-scan-${{ matrix.project }}
           k3s-version: "v1.37.4+k3s1"
+
+      # helm's --wait fails before the action reports pod state, so the reason is only on the cluster.
+      - name: Show cluster state on failure
+        if: failure()
+        env:
+          KUBECONFIG: ${{ runner.temp }}/pqc-scan/kubeconfig
+          NAMESPACES: ${{ matrix.namespaces }}
+        run: |
+          set +e
+          [ -s "$KUBECONFIG" ] || { echo "no cluster to inspect"; exit 0; }
+          kubectl get pods -A -o wide
+          for ns in $NAMESPACES; do
+            echo "::group::$ns events"
+            kubectl -n "$ns" get events --sort-by=.lastTimestamp | tail -40
+            echo "::endgroup::"
+            for pod in $(kubectl -n "$ns" get pods -o name); do
+              echo "::group::$ns $pod"
+              kubectl -n "$ns" describe "$pod" | tail -25
+              kubectl -n "$ns" logs "$pod" --all-containers --prefix --tail=40
+              kubectl -n "$ns" logs "$pod" --all-containers --prefix --tail=20 --previous 2>/dev/null
+              echo "::endgroup::"
+            done
+          done
+          exit 0

@@ -1,0 +1,42 @@
+name: PQC Scan CNCF Projects
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '0 6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      
+      - id: m
+        # First run only: drop the [:15] to scan every project.
+        run: |
+          echo "matrix=$(jq -c '{include: [.include[:15][] | {project, namespaces, install}]}' util/data/pqc-matrix.json)" >> "$GITHUB_OUTPUT"
+
+  scan:
+    needs: matrix
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
+    #runs-on: cncf-c-ubuntu-26.04-4-16-x86
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Run PQC Scan
+        uses: k8sstormcenter/bob/.github/actions/pqc-scan@4aa4e6b33f3c3d68c36fd9dec590de5c39832bca
+        with:
+          project: ${{ matrix.project }}
+          namespaces: ${{ matrix.namespaces }}
+          install: ${{ matrix.install }}
+          artifact-name: pqc-scan-${{ matrix.project }}
+          k3s-version: "v1.37.4+k3s1"

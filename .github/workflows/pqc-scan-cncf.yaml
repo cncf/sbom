@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Run PQC Scan
-        uses: k8sstormcenter/bob/.github/actions/pqc-scan@da2662ae35de7bf1232c91afc26adf78f1ab76da
+        uses: k8sstormcenter/bob/.github/actions/pqc-scan@4aa4e6b33f3c3d68c36fd9dec590de5c39832bca
         with:
           project: ${{ matrix.project }}
           namespaces: ${{ matrix.namespaces }}

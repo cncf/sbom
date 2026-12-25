@@ -13,7 +13,8 @@ Nothing found in a README is ever copied verbatim into the matrix: commands are 
 flags are kept, and anything with shell syntax, placeholders or local files goes to the review list.
 
 Outputs:
-  --out-matrix   {"include": [{"project", "namespaces", "install", "repo"}]}   for `fromJSON`
+  --out-matrix   {"include": [{"project", "namespaces", "install", "repo", "status"}]}   for `fromJSON`;
+                 status is the project's maturity level (graduated, incubating, sandbox)
   --out-report   one record per project with status, source file and line, and the reason when skipped
 
 Needs: git, python3, PyYAML. Optional: helm (only to pin OCI chart versions with --pin).
@@ -630,7 +631,8 @@ def main() -> int:
         if name in seen:
             name = slug(r.repo)
         seen.add(name)
-        item = {"project": name, "namespaces": r.namespaces, "install": r.install, "repo": r.repo}
+        item = {"project": name, "namespaces": r.namespaces, "install": r.install, "repo": r.repo,
+                "status": r.extra.get("project_status", "")}
         for key in ("exercise", "observe-seconds", "ready-timeout"):
             if key in r.extra:
                 item[key] = r.extra[key]

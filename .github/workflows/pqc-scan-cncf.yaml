@@ -2,6 +2,16 @@ name: PQC Scan CNCF Projects
 
 on:
   workflow_dispatch:
+    inputs:
+      status:
+        description: CNCF maturity level to scan
+        type: choice
+        default: all
+        options:
+          - all
+          - graduated
+          - incubating
+          - sandbox
   # schedule:
   #   - cron: '0 6 * * *'
 
@@ -18,9 +28,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       
       - id: m
-        # First run only: drop the [:15] to scan every project.
+        env:
+          STATUS: ${{ inputs.status || 'all' }}
         run: |
-          echo "matrix=$(jq -c '{include: [.include[:15][] | {project, namespaces, install}]}' util/data/pqc-matrix.json)" >> "$GITHUB_OUTPUT"
+          case "$STATUS" in
+            all)
+              # Limited for now: drop the [:15] to scan every project.
+              matrix=$(jq -c '{include: [.include[:15][] | {project, namespaces, install}]}' util/data/pqc-matrix.json)
+              ;;
+            graduated|incubating|sandbox)
+              matrix=$(jq -c --arg s "$STATUS" '{include: [.include[] | select(.status == $s) | {project, namespaces, install}]}' util/data/pqc-matrix.json)
+              ;;
+            *)
+              echo "::error::unknown status '$STATUS'"
+              exit 1
+              ;;
+          esac
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   scan:
     name: ${{ matrix.project }}

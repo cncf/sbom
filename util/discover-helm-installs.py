@@ -7,7 +7,9 @@ For every repository in cncf-projects.yaml the script fetches only the documenta
 one for the project and rebuilds it into a fixed, safe shape:
 
     helm repo add <name> <url>
-    helm install <release> <chart> [--version V] --namespace <ns> --create-namespace [--set ...] --wait --timeout 10m
+    helm install <release> <chart> [--version V] --namespace <ns> --create-namespace [--set ...]
+
+There is no --wait: pqc-scan watches the workloads itself, and a fixed wait only hides why one does not start.
 
 A project without a usable Helm command is looked up a second time for manifests it tells its users to
 apply. Commands that follow each other closely in one document are one install (an operator, then its
@@ -29,12 +31,16 @@ Outputs:
                  status is the project's maturity level (graduated, incubating, sandbox)
   --out-report   one record per project with status, source file and line, and the reason when skipped
 
-Needs: git, python3, PyYAML. Optional: helm (only to pin OCI chart versions with --pin).
+Needs: git, python3, PyYAML. Optional: helm (to pin OCI chart versions with --pin, and for --check).
+
+--check renders every chart it found with `helm template`, without a cluster. A chart that cannot be fetched or
+rendered, or that needs CRDs which neither it nor the cluster has, goes to the review list with that reason. When the
+missing CRDs are cert-manager's, cert-manager is installed first.
 
 python3 util/discover-helm-installs.py \
   --projects util/data/cncf-projects.yaml \
   --overrides util/pqc-overrides.yaml \
-  --pin \
+  --pin --check \
   --out-matrix util/data/pqc-matrix.json
 """
 
@@ -589,7 +595,7 @@ def build_install(entry: dict, inst: Install, repo_add: RepoAdd | None, version:
                 continue
             cleaned.append(f)
         flags = cleaned + ["--version", version]
-    cmd += flags + ["--namespace", namespace, "--create-namespace", "--wait", "--timeout", "10m"]
+    cmd += flags + ["--namespace", namespace, "--create-namespace"]
     lines.append(shlex.join(cmd))
     return namespace, "\n".join(lines) + "\n"
 
@@ -807,6 +813,56 @@ def build_manifests(group: list[Manifest], pin: bool):
     return " ".join(namespaces), "\n".join(lines) + "\n", urls, releases, problems
 
 
+# --------------------------------------------------------------------------- check without a cluster
+
+CERT_MANAGER = ("helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.22.0 "
+                "--namespace cert-manager --create-namespace --set crds.enabled=true --wait\n")
+
+# What a k3s cluster serves besides the groups of Kubernetes itself, before anything is installed.
+CLUSTER_API_GROUPS = BUILTIN_API_GROUPS | {"gateway.networking.k8s.io", "metrics.k8s.io", "helm.cattle.io", "k3s.cattle.io"}
+
+
+def missing_groups(rendered: str) -> set[str]:
+    """API groups of the rendered objects that come neither with the cluster nor with the chart's own CRDs."""
+    used, defined = set(), set()
+    for doc in re.split(r"(?m)^---.*$", rendered):
+        kind = re.search(r"(?m)^kind:\s*[\"']?(\w+)", doc)
+        api = re.search(r"(?m)^apiVersion:\s*[\"']?([\w./-]+)", doc)
+        if not kind or not api:
+            continue
+        if kind[1] == "CustomResourceDefinition":
+            group = re.search(r"(?m)^  group:\s*[\"']?([\w.-]+)", doc)
+            if group:
+                defined.add(group[1])
+        elif "helm.sh/hook" not in doc:  # hooks are created later, when the CRDs may be there
+            used.add(api[1].rpartition("/")[0])
+    return used - defined - CLUSTER_API_GROUPS
+
+
+def check_install(install: str, kube_version: str) -> tuple[str, bool]:
+    """Why these commands cannot work ("" when nothing speaks against them), and whether cert-manager has to come first."""
+    rendered = ""
+    with tempfile.TemporaryDirectory(prefix="pqc-helm-") as home:
+        env = {**os.environ, **{f"HELM_{k}_HOME": f"{home}/{k.lower()}" for k in ("CONFIG", "CACHE", "DATA")}}
+        for line in install.splitlines():
+            cmd = shlex.split(line)
+            if cmd[:2] == ["helm", "install"]:
+                cmd = ["helm", "template", *cmd[2:], "--include-crds", "--kube-version", kube_version]
+            try:
+                done = subprocess.run(cmd, capture_output=True, text=True, timeout=300, env=env)
+            except subprocess.TimeoutExpired:
+                return "the chart could not be fetched and rendered within 5 minutes", False
+            if done.returncode != 0:
+                errors = [x for x in done.stderr.splitlines() if x.lower().startswith("error")] or done.stderr.splitlines()
+                return f"chart check: {(errors or ['helm failed'])[-1][:300]}", False
+            rendered = done.stdout
+    missing = missing_groups(rendered)
+    others = sorted(g for g in missing if g != "cert-manager.io" and not g.endswith(".cert-manager.io"))
+    if others:
+        return f"chart check: needs CRDs that have to be installed first: {', '.join(others)}", False
+    return "", bool(missing)
+
+
 # --------------------------------------------------------------------------- per project
 
 def process(entry: dict, args, workdir: Path) -> Result:
@@ -822,6 +878,7 @@ def process(entry: dict, args, workdir: Path) -> Result:
                   f"{base}-website", f"{base}-operator"]
     to_try = [(owner, repo)] + [(owner, r) for r in dict.fromkeys(names) if r.lower() != repo.lower()]
     best_review = None
+    failed: set[str] = set()  # names of the charts that failed the check
     fetched_main = False
     manifest_pool = []  # kubectl installs of every repository looked at, for when there is no Helm one
     for index, (o, r) in enumerate(to_try):
@@ -856,10 +913,24 @@ def process(entry: dict, args, workdir: Path) -> Result:
                     why = "; ".join(problems) if problems else "chart does not look like the project's own"
                     best_review = (why, source, inst.raw)
                 continue
+            # When the project's best chart failed the check, only another way to the same chart, or a chart with the
+            # project's own name, may take its place: a side component is not the project.
+            base = inst.chart.rstrip("/").split("/")[-1].lower()
+            if failed and base not in failed | {project, repo.lower()}:
+                continue
             version = None
             if args.pin:
                 version = pin_version(inst, repo_add)
             namespace, install = build_install(entry, inst, repo_add, version)
+            if args.check:
+                why, cert_manager_first = check_install(install, args.kube_version)
+                if why:
+                    if not failed:
+                        best_review = (why, source, inst.raw)
+                    failed.add(base)
+                    continue
+                if cert_manager_first:
+                    install = CERT_MANAGER + install
             result.status = "found"
             result.reason = ""
             result.namespaces, result.install = namespace, install
@@ -918,11 +989,15 @@ def main() -> int:
                     help="resolve the latest stable chart version and add --version; "
                          "in manifest URLs put the latest release in the place of `latest` or a branch")
     ap.add_argument("--require-pin", action="store_true", help="with --pin: move entries without a resolved version to review")
+    ap.add_argument("--check", action="store_true", help="render every chart with helm template and move those that cannot install to review")
+    ap.add_argument("--kube-version", default="v1.37.4", help="with --check: the Kubernetes version of the scan's cluster")
     ap.add_argument("--no-fallback", action="store_true", help="do not look in <owner>/helm-charts, <owner>/charts, <owner>/helm")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--clone-timeout", type=int, default=300)
     ap.add_argument("--base-url", default="https://github.com")
     args = ap.parse_args()
+    if args.check and not shutil.which("helm"):
+        ap.error("--check needs helm")
 
     entries = (yaml.safe_load(open(args.projects, encoding="utf-8")) or {}).get("repositories") or []
     if args.status:

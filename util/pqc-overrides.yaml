@@ -138,6 +138,17 @@ projects:
     skip: true
     reason: It's already installed on K3s
 
+  # Without object storage settings every component exits on "no s3 endpoint"; the filesystem backend lets them start.
+  cortexproject/cortex:
+    namespaces: cortex
+    install: |
+      helm repo add cortex-helm https://cortexproject.github.io/cortex-helm-chart
+      helm install cortex cortex-helm/cortex --version 3.7.1 --namespace cortex --create-namespace --set config.blocks_storage.backend=filesystem --set config.blocks_storage.filesystem.dir=/data/blocks --set config.alertmanager_storage.backend=filesystem --set config.alertmanager_storage.filesystem.dir=/data/alertmanager --set config.ruler_storage.backend=filesystem --set config.ruler_storage.filesystem.dir=/data/rules
+
+  cozystack/cozystack:
+    skip: true
+    reason: platform installer; its pre-install job did not finish on the runner before Helm gave up
+
   cri-o/cri-o:
     skip: true
     reason: container runtime, not installed into a cluster
@@ -153,6 +164,13 @@ projects:
   devspace-sh/devspace:
     skip: true
     reason: developer command-line tool, nothing to install into a cluster
+
+  # The chart's minimal configuration: an issuer, a storage and a connector.
+  dexidp/dex:
+    namespaces: dex
+    install: |
+      helm repo add dex https://charts.dexidp.io
+      helm install dex dex/dex --version 0.26.0 --namespace dex --create-namespace --set config.issuer=http://dex.dex.svc.cluster.local:5556 --set config.storage.type=memory --set config.enablePasswordDB=true
 
   # Each of the three seed clients requests 8 CPU and 16Gi by default, more than the runner has.
   dragonflyoss/dragonfly:
@@ -180,6 +198,13 @@ projects:
     skip: true
     reason: Core etcd project, not installed via Helm into a cluster
 
+  # The chart's objects are hard-wired to fluid-system, which the project's guide creates first.
+  fluid-cloudnative/fluid:
+    namespaces: fluid-system
+    install: |
+      helm repo add fluid https://fluid-cloudnative.github.io/charts
+      helm install fluid fluid/fluid --version 1.0.8 --namespace fluid-system --create-namespace
+
   getporter/porter:
     skip: true
     reason: command-line tool, nothing to install into a cluster
@@ -195,19 +220,26 @@ projects:
     skip: true
     reason: AI agent that needs the API key of an LLM provider
 
-  # Archivista, in-toto's attestation store. Its defaults expect a MySQL at "db" (root/example, database testify);
-  # the listen address and the SPIFFE switch are set as in the project's own compose file.
+  # The chart's Cluster resource has null fields that server-side apply, Helm 4's default, rejects.
+  hwameistor/hwameistor:
+    namespaces: hwameistor
+    install: |
+      helm repo add hwameistor-operator https://hwameistor.io/hwameistor-operator
+      helm install hwameistor-operator hwameistor-operator/hwameistor-operator --version v1.1.2 --namespace hwameistor --create-namespace --server-side=false
+
+  # Archivista, in-toto's attestation store, on PostgreSQL as in the project's compose-psql.yml: MySQL 8.4 never
+  # finished initialising on the runner. The listen address and the SPIFFE switch are set as in its compose file.
   in-toto/in-toto:
     namespaces: in-toto
     install: |
       kubectl create namespace in-toto
-      kubectl -n in-toto create deployment db --image=mysql:8.4 --port=3306
-      kubectl -n in-toto set env deployment/db MYSQL_ROOT_PASSWORD=example MYSQL_DATABASE=testify
+      kubectl -n in-toto create deployment db --image=postgres:16-alpine --port=5432
+      kubectl -n in-toto set env deployment/db POSTGRES_USER=testify POSTGRES_PASSWORD=example
       kubectl -n in-toto expose deployment db
       kubectl -n in-toto rollout status deployment/db --timeout=15m
-      for i in $(seq 60); do kubectl -n in-toto exec deployment/db -- mysqladmin ping -h 127.0.0.1 -uroot -pexample --silent && break; sleep 5; done
+      for i in $(seq 60); do kubectl -n in-toto exec deployment/db -- pg_isready -h 127.0.0.1 -U testify && break; sleep 5; done
       helm repo add in-toto https://in-toto.github.io/helm-charts
-      helm install archivista in-toto/archivista --version 0.8.5 --namespace in-toto --set 'deployment.env[0].name=ARCHIVISTA_LISTEN_ON' --set 'deployment.env[0].value=tcp://0.0.0.0:8082' --set 'deployment.env[1].name=ARCHIVISTA_ENABLE_SPIFFE' --set-string 'deployment.env[1].value=false'
+      helm install archivista in-toto/archivista --version 0.8.5 --namespace in-toto --set 'deployment.env[0].name=ARCHIVISTA_LISTEN_ON' --set 'deployment.env[0].value=tcp://0.0.0.0:8082' --set 'deployment.env[1].name=ARCHIVISTA_ENABLE_SPIFFE' --set-string 'deployment.env[1].value=false' --set 'deployment.env[2].name=ARCHIVISTA_SQL_STORE_BACKEND' --set 'deployment.env[2].value=PSQL' --set 'deployment.env[3].name=ARCHIVISTA_SQL_STORE_CONNECTION_STRING' --set-string 'deployment.env[3].value=postgresql://testify:example@db?sslmode=disable'
 
   inclavare-containers/inclavare-containers:
     skip: true
@@ -267,6 +299,27 @@ projects:
     skip: true
     reason: installed through the Operator Lifecycle Manager, and its Tackle resource needs RWX volumes, which the cluster's local-path storage does not offer
 
+  koordinator-sh/koordinator:
+    skip: true
+    reason: the chart repository's index lists a digest that does not match the chart file, so Helm 4 refuses to install it
+
+  # The CRD chart first, and without createSharedResources=false, which left out the Issuer of the webhook
+  # certificate. Standard mode needs no Knative.
+  kserve/kserve:
+    namespaces: kserve
+    install: |
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.22.0 --namespace cert-manager --create-namespace --set crds.enabled=true --wait
+      helm install kserve-crd oci://ghcr.io/kserve/charts/kserve-crd --version v0.21.0 --namespace kserve --create-namespace
+      helm install kserve-resources oci://ghcr.io/kserve/charts/kserve-resources --version v0.21.0 --namespace kserve --set kserve.controller.deploymentMode=Standard
+
+  # The operator exits without the Prometheus Operator's PodMonitor CRD.
+  kuadrant/kuadrant-operator:
+    namespaces: kuadrant-system
+    install: |
+      helm install prometheus-operator-crds oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds --version 34.0.0 --namespace kuadrant-system --create-namespace
+      helm repo add kuadrant https://kuadrant.io/helm-charts
+      helm install kuadrant-operator kuadrant/kuadrant-operator --version 1.6.3 --namespace kuadrant-system
+
   # The cloudcore chart is not in a chart repository; it is taken from the release's source tarball.
   # The advertise address, which the chart requires, is the node's.
   kubeedge/kubeedge:
@@ -309,16 +362,17 @@ projects:
     skip: true
     reason: LLM inference serving stack; needs model servers on accelerators
 
+  matrixhub-ai/matrixhub:
+    skip: true
+    reason: its bundled MySQL 8.4 does not finish initialising on the runner, so the application never starts
+
   metal3-io/baremetal-operator:
     skip: true
     reason: provisions bare-metal hosts; needs Ironic and machines with BMCs
 
-  # The two host names are required values; the private URL lets Microcks reach its Keycloak inside the cluster.
   microcks/microcks:
-    namespaces: microcks
-    install: |
-      helm repo add microcks https://microcks.io/helm
-      helm install microcks microcks/microcks --version 1.16.0 --namespace microcks --create-namespace --set microcks.url=microcks.example.com --set keycloak.url=keycloak.example.com --set keycloak.privateUrl=http://microcks-keycloak.microcks.svc.cluster.local:8080
+    skip: true
+    reason: its bundled Keycloak is killed (exit code 137) on every start on the runner
 
   oauth2-proxy/oauth2-proxy:
     namespaces: oauth2-proxy
@@ -341,6 +395,19 @@ projects:
       helm repo add opa-kube-mgmt https://open-policy-agent.github.io/kube-mgmt/charts
       helm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace
 
+  # OpenCost reads from a Prometheus at prometheus-server.prometheus-system, its default.
+  opencost/opencost:
+    namespaces: opencost
+    install: |
+      helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+      helm install prometheus prometheus-community/prometheus --version 31.3.1 --namespace prometheus-system --create-namespace --set prometheus-pushgateway.enabled=false --set alertmanager.enabled=false --wait
+      helm repo add opencost https://opencost.github.io/opencost-helm-chart
+      helm install opencost opencost/opencost --version 2.5.37 --namespace opencost --create-namespace
+
+  OpenFunction/OpenFunction:
+    skip: true
+    reason: the chart installs an old Gateway API CRD that the cluster's safe-upgrade admission policy forbids
+
   # The discovery found a tutorial's demo chart; this is the project's own. It creates kruise-system itself,
   # and kruise-daemon is pointed at the directory of k3s's containerd socket.
   openkruise/kruise:
@@ -356,6 +423,10 @@ projects:
   ovn-kubernetes/ovn-kubernetes:
     skip: true
     reason: CNI plugin
+
+  pipe-cd/pipecd:
+    skip: true
+    reason: the quickstart manifest pins a MinIO image from 2020 that can no longer be pulled
 
   pixie-io/pixie:
     skip: true
@@ -407,6 +478,31 @@ projects:
   sermant-io/Sermant:
     skip: true
     reason: Java agent loaded into application JVMs, not installed into a cluster
+
+  # The README's steps: Tekton first, then the release, then the script that creates the webhook's certificate.
+  shipwright-io/build:
+    namespaces: shipwright-build
+    install: |
+      kubectl apply -f https://infra.tekton.dev/tekton-releases/pipeline/previous/v1.18.0/release.yaml
+      kubectl wait --for=condition=Established crd --all --timeout=2m
+      kubectl apply --server-side -f https://github.com/shipwright-io/build/releases/download/v0.22.2/release.yaml
+      curl -fsSL https://raw.githubusercontent.com/shipwright-io/build/v0.22.2/hack/setup-webhook-cert.sh | bash
+
+  spidernet-io/spiderpool:
+    skip: true
+    reason: CNI plugin
+
+  # The operator's CRDs are a release asset, not part of the chart.
+  spinframework/spin-operator:
+    namespaces: spin-operator
+    install: |
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.22.0 --namespace cert-manager --create-namespace --set crds.enabled=true --wait
+      kubectl apply -f https://github.com/spinframework/spin-operator/releases/download/v0.6.1/spin-operator.crds.yaml
+      helm install spin-operator oci://ghcr.io/spinframework/charts/spin-operator --version 0.6.1 --namespace spin-operator --create-namespace
+
+  sustainable-computing-io/kepler:
+    skip: true
+    reason: reads power from hardware sensors (RAPL, hwmon), which the runner VM does not expose
 
   tikv/tikv:
     skip: true

@@ -1,7 +1,8 @@
 # Hand-written entries for discover-helm-installs.py. They win over anything found in a README.
 # Keys are owner/repo exactly as in cncf-projects.yaml.
 #
-#   install      shell commands, used verbatim (review them like code: they run on the runner)
+#   install      shell commands, used verbatim (review them like code: they run on the runner). They need no
+#                --wait: the action watches the workloads in `namespaces` and stops with the reason when one cannot start
 #   namespaces   space separated, default is the project name
 #   project      name for the report, default is the name from the project list
 #   exercise, observe-seconds, ready-timeout   passed to the pqc-scan action when present
@@ -11,11 +12,32 @@ projects:
   #   namespaces: prometheus
   #   install: |
   #     helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-  #     helm install prometheus prometheus-community/prometheus --version 31.3.1 --namespace prometheus --create-namespace --wait --timeout 10m
+  #     helm install prometheus prometheus-community/prometheus --version 31.3.1 --namespace prometheus --create-namespace
 
   antrea-io/antrea:
     skip: true
     reason: CNI plugin
+
+  # The server needs Redis, Postgres and Pulsar, and exits when no login method is configured.
+  armadaproject/armada:
+    namespaces: armada
+    install: |
+      kubectl create namespace armada
+      kubectl -n armada create deployment redis --image=redis:7.4-alpine --port=6379
+      kubectl -n armada create deployment postgres --image=postgres:16-alpine --port=5432
+      kubectl -n armada set env deployment/postgres POSTGRES_PASSWORD=psw POSTGRES_DB=lookout
+      kubectl -n armada create deployment pulsar --image=apachepulsar/pulsar:4.0.6 --port=6650 -- bin/pulsar standalone --no-functions-worker --no-stream-storage
+      for s in redis postgres pulsar; do kubectl -n armada expose deployment $s; done
+      for s in redis postgres pulsar; do kubectl -n armada rollout status deployment/$s --timeout=15m; done
+      helm repo add gresearch https://g-research.github.io/charts
+      helm install armada-server gresearch/armada --version 0.22.26 --namespace armada --set ingress.enabled=false --set applicationConfig.auth.anonymousAuth=true
+
+  # An init container uses the image rancher/kubectl with the minor version of the cluster; there is none for v1.37.
+  artifacthub/hub:
+    namespaces: artifact-hub
+    install: |
+      helm repo add artifact-hub https://artifacthub.github.io/helm-charts
+      helm install hub artifact-hub/artifact-hub --version 1.26.0 --namespace artifact-hub --create-namespace --set hub.deploy.initContainers.checkDbMigrator.image.tag=v1.36.2
 
   # The CRDs and the operator are two manifests, too far apart in the document for the discovery to pair.
   bpfman/bpfman:
@@ -34,7 +56,15 @@ projects:
     namespaces: cadencetest
     install: |
       helm repo add cadence https://cadence-workflow.github.io/cadence-charts
-      helm install cadence-release cadence/cadence --version 1.6.7 --server-side=false --namespace cadencetest --create-namespace --wait --timeout 10m
+      helm install cadence-release cadence/cadence --version 1.6.7 --server-side=false --namespace cadencetest --create-namespace
+
+  # The chart expects this Secret and does not create it.
+  caipe-io/ai-platform-engineering:
+    namespaces: caipe
+    install: |
+      kubectl create namespace caipe
+      kubectl -n caipe create secret generic ai-platform-engineering-agentgateway-config-bridge-token --from-literal=AGENTGATEWAY_TARGETS_TOKEN="$(openssl rand -hex 24)"
+      helm install ai-platform-engineering oci://ghcr.io/caipe-io/charts/ai-platform-engineering --version 1.6.4 --namespace caipe
 
   carina-io/carina:
     skip: true
@@ -53,7 +83,13 @@ projects:
     namespaces: clusterpedia-system
     install: |
       helm repo add clusterpedia https://clusterpedia-io.github.io/clusterpedia-helm
-      helm install clusterpedia clusterpedia/clusterpedia --version 2.11.0 --set installCRDs=true --set persistenceMatchNode=None --namespace clusterpedia-system --create-namespace --wait --timeout 10m
+      helm install clusterpedia clusterpedia/clusterpedia --version 2.11.0 --set installCRDs=true --set persistenceMatchNode=None --namespace clusterpedia-system --create-namespace
+
+  # The chart refuses to run on k3s unless it is told.
+  confidential-containers/confidential-containers:
+    namespaces: coco-system
+    install: |
+      helm install coco oci://ghcr.io/confidential-containers/charts/confidential-containers --version 0.23.0 --namespace coco-system --create-namespace --set kata-as-coco-runtime.k8sDistribution=k3s
 
   containerd/containerd:
     skip: true
@@ -76,11 +112,15 @@ projects:
     namespaces: dragonfly-system
     install: |
       helm repo add dragonfly https://dragonflyoss.github.io/helm-charts
-      helm install dragonfly dragonfly/dragonfly --version 1.11.4 --set seedClient.resources.requests.cpu=250m --set seedClient.resources.requests.memory=512Mi --namespace dragonfly-system --create-namespace --wait --timeout 10m
+      helm install dragonfly dragonfly/dragonfly --version 1.11.4 --set seedClient.resources.requests.cpu=250m --set seedClient.resources.requests.memory=512Mi --namespace dragonfly-system --create-namespace
 
+  # As Envoy Gateway. k3s brings the Gateway API CRDs already, in a newer version, and refuses the chart's older ones;
+  # only Envoy's own are installed.
   envoyproxy/envoy:
-    skip: true
-    reason: the chart's Gateway API CRDs conflict with the ones this k3s cluster installs itself
+    namespaces: envoy-gateway-system
+    install: |
+      helm template eg-crds oci://docker.io/envoyproxy/gateway-crds-helm --version 1.10.1 --set crds.gatewayAPI.enabled=false --set crds.envoyGateway.enabled=true | kubectl apply --server-side -f -
+      helm install eg oci://docker.io/envoyproxy/gateway-helm --version 1.10.1 --namespace envoy-gateway-system --create-namespace --skip-crds
 
   etcd-io/etcd:
     skip: true
@@ -95,7 +135,7 @@ projects:
     namespaces: harbor
     install: |
       helm repo add harbor https://helm.goharbor.io
-      helm install harbor harbor/harbor --version 1.20.0 --namespace harbor --create-namespace --wait --timeout 10m
+      helm install harbor harbor/harbor --version 1.20.0 --namespace harbor --create-namespace
 
   inclavare-containers/inclavare-containers:
     skip: true
@@ -106,9 +146,9 @@ projects:
     namespaces: istio-system istio-ingress
     install: |
       helm repo add istio https://blob.istio.io/istio-release/charts
-      helm install istio-base istio/base --version 1.32.2 --namespace istio-system --create-namespace --wait --timeout 10m
-      helm install istiod istio/istiod --version 1.32.2 --namespace istio-system --wait --timeout 10m
-      helm install istio-ingressgateway istio/gateway --version 1.32.2 --namespace istio-ingress --create-namespace --wait --timeout 10m
+      helm install istio-base istio/base --version 1.32.2 --namespace istio-system --create-namespace
+      helm install istiod istio/istiod --version 1.32.2 --namespace istio-system --wait
+      helm install istio-ingressgateway istio/gateway --version 1.32.2 --namespace istio-ingress --create-namespace
 
   k0sproject/k0s:
     skip: true
@@ -126,7 +166,7 @@ projects:
     namespaces: k8gb
     install: |
       helm repo add k8gb https://www.k8gb.io
-      helm install k8gb k8gb/k8gb --version v1.1.0 --namespace k8gb --create-namespace --wait --timeout 10m
+      helm install k8gb k8gb/k8gb --version v1.1.0 --namespace k8gb --create-namespace
 
   # No --wait: Helm 4 waits for a Job the chart deletes once it has run, and times out on it.
   karmada-io/karmada:
@@ -134,6 +174,10 @@ projects:
     install: |
       helm repo add karmada-charts https://raw.githubusercontent.com/karmada-io/karmada/master/charts
       helm install karmada karmada-charts/karmada --version v1.19.0 --namespace karmada-system --create-namespace --timeout 10m
+
+  kubeovn/kube-ovn:
+    skip: true
+    reason: CNI plugin
 
   kubernetes-sigs/kind:
     skip: true
@@ -147,22 +191,22 @@ projects:
     namespaces: oauth2-proxy
     install: |
       helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
-      helm install oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 --namespace oauth2-proxy --create-namespace --wait --timeout 10m
+      helm install oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 --namespace oauth2-proxy --create-namespace
 
   # The operator; its webhook certificates come from cert-manager, which has to be installed first.
   open-feature/spec:
     namespaces: open-feature-operator-system
     install: |
-      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait
       helm repo add openfeature https://open-feature.github.io/open-feature-operator
-      helm install open-feature-operator openfeature/open-feature-operator --version v0.9.4 --namespace open-feature-operator-system --create-namespace --wait --timeout 10m
+      helm install open-feature-operator openfeature/open-feature-operator --version v0.9.4 --namespace open-feature-operator-system --create-namespace
 
   # OPA as an admission controller, the chart the project publishes for a cluster.
   open-policy-agent/opa:
     namespaces: opa
     install: |
       helm repo add opa-kube-mgmt https://open-policy-agent.github.io/kube-mgmt/charts
-      helm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace --wait --timeout 10m
+      helm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace
 
   operator-framework/operator-sdk:
     skip: true
@@ -180,27 +224,30 @@ projects:
   projectcapsule/capsule:
     namespaces: capsule-system
     install: |
-      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
-      helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace --wait --timeout 10m
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait
+      helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace
 
   # Ratify is an external data provider of Gatekeeper, which has to be installed first.
   ratify-project/ratify:
     namespaces: gatekeeper-system
     install: |
       helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts
-      helm install gatekeeper gatekeeper/gatekeeper --version 3.24.0 --set enableExternalData=true --set validatingWebhookTimeoutSeconds=5 --set mutatingWebhookTimeoutSeconds=2 --set externaldataProviderResponseCacheTTL=10s --namespace gatekeeper-system --create-namespace --wait --timeout 10m
+      helm install gatekeeper gatekeeper/gatekeeper --version 3.24.0 --set enableExternalData=true --set validatingWebhookTimeoutSeconds=5 --set mutatingWebhookTimeoutSeconds=2 --set externaldataProviderResponseCacheTTL=10s --namespace gatekeeper-system --create-namespace --wait
       helm repo add ratify https://notaryproject.github.io/ratify
-      helm install ratify ratify/ratify --version 1.15.11 --set featureFlags.RATIFY_CERT_ROTATION=true --namespace gatekeeper-system --wait --timeout 10m
+      helm install ratify ratify/ratify --version 1.15.11 --set featureFlags.RATIFY_CERT_ROTATION=true --namespace gatekeeper-system
 
   rook/rook:
     namespaces: rook-ceph
     install: |
       helm repo add rook-release https://charts.rook.io/release
-      helm install rook-ceph rook-release/rook-ceph --version v1.21.5 --namespace rook-ceph --create-namespace --wait --timeout 10m
+      helm install rook-ceph rook-release/rook-ceph --version v1.21.5 --namespace rook-ceph --create-namespace
 
+  # Does not start without credentials for a Git host and an allowlist. It does not check them at the start, so
+  # placeholders are enough for a scan. Without a Terraform version it looks for a terraform binary and exits.
   runatlantis/atlantis:
-    skip: true
-    reason: needs VCS credentials; with the chart's defaults the pod exits asking for --gh-user/--gh-token or an equivalent
+    namespaces: atlantis
+    install: |
+      helm install atlantis oci://ghcr.io/runatlantis/charts/atlantis --version 7.9.0 --namespace atlantis --create-namespace --set orgAllowlist='github.com/example/*' --set github.user=pqc-scan --set github.token=not-a-token --set github.secret=not-a-secret --set defaultTFVersion=1.17.3
 
   score-spec/spec:
     skip: true
@@ -215,7 +262,7 @@ projects:
     namespaces: velero
     install: |
       helm repo add vmware-tanzu https://vmware-tanzu.github.io/helm-charts
-      helm install velero vmware-tanzu/velero --version 12.2.6 --set backupsEnabled=false --set snapshotsEnabled=false --namespace velero --create-namespace --wait --timeout 10m
+      helm install velero vmware-tanzu/velero --version 12.2.6 --set backupsEnabled=false --set snapshotsEnabled=false --namespace velero --create-namespace
 
   WasmEdge/WasmEdge:
     skip: true

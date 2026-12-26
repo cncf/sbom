@@ -33,12 +33,14 @@ jobs:
         env:
           STATUS: ${{ inputs.status || 'all' }}
         run: |
+          # Only the project names cross to the scan job, which reads the rest from the file: GitHub drops
+          # a job output that contains anything matching a secret, and the install commands are free text.
           case "$STATUS" in
             all)
-              matrix=$(jq -c '{include: [.include[] | {project, namespaces, install}]}' util/data/pqc-matrix.json)
+              matrix=$(jq -c '{include: [.include[] | {project}]}' util/data/pqc-matrix.json)
               ;;
             graduated|incubating|sandbox)
-              matrix=$(jq -c --arg s "$STATUS" '{include: [.include[] | select(.status == $s) | {project, namespaces, install}]}' util/data/pqc-matrix.json)
+              matrix=$(jq -c --arg s "$STATUS" '{include: [.include[] | select(.status == $s) | {project}]}' util/data/pqc-matrix.json)
               ;;
             *)
               echo "::error::unknown status '$STATUS'"
@@ -57,12 +59,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Checkout the matrix file
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: util/data/pqc-matrix.json
+          sparse-checkout-cone-mode: false
+
+      - name: Read the project's entry
+        id: entry
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          entry=$(jq -e -c --arg p "$PROJECT" '.include[] | select(.project == $p)' util/data/pqc-matrix.json) ||
+            { echo "::error::no entry for '$PROJECT' in util/data/pqc-matrix.json"; exit 1; }
+          delimiter="pqc-$(date +%s%N)-$RANDOM"
+          {
+            echo "namespaces=$(jq -r '.namespaces' <<<"$entry")"
+            echo "install<<$delimiter"
+            jq -r '.install' <<<"$entry"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Run PQC Scan
         uses: k8sstormcenter/bob/.github/actions/pqc-scan@4bdd0ab77a61477393abeebb9318975735a92dd4
         with:
           project: ${{ matrix.project }}
-          namespaces: ${{ matrix.namespaces }}
-          install: ${{ matrix.install }}
+          namespaces: ${{ steps.entry.outputs.namespaces }}
+          install: ${{ steps.entry.outputs.install }}
           artifact-name: pqc-scan-${{ matrix.project }}
           k3s-version: "v1.37.4+k3s1"
 
@@ -70,7 +94,7 @@ jobs:
         if: failure()
         env:
           KUBECONFIG: ${{ runner.temp }}/pqc-scan/kubeconfig
-          NAMESPACES: ${{ matrix.namespaces }}
+          NAMESPACES: ${{ steps.entry.outputs.namespaces }}
         run: |
           set +e
           [ -s "$KUBECONFIG" ] || { echo "no cluster to inspect"; exit 0; }

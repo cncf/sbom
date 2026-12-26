@@ -29,6 +29,13 @@
       "status": "sandbox"
     },
     {
+      "project": "apicurio-registry",
+      "namespaces": "apicurio-registry",
+      "install": "kubectl create namespace apicurio-registry\ncurl -fsSL https://raw.githubusercontent.com/Apicurio/apicurio-registry/3.3.7/operator/install/install.yaml | sed s/PLACEHOLDER_NAMESPACE/apicurio-registry/g | kubectl -n apicurio-registry apply -f -\nkubectl wait --for=condition=Established crd --all --timeout=2m\nkubectl -n apicurio-registry apply -f https://raw.githubusercontent.com/Apicurio/apicurio-registry/3.3.7/operator/controller/src/main/deploy/examples/simple.apicurioregistry3.yaml\n",
+      "repo": "Apicurio/apicurio-registry",
+      "status": "sandbox"
+    },
+    {
       "project": "argo",
       "namespaces": "argo",
       "install": "helm repo add argo https://argoproj.github.io/argo-helm\nhelm install argo argo/argo-cd --version 10.20.14 --namespace argo --create-namespace\n",
@@ -104,6 +111,13 @@
       "install": "helm repo add chaos-mesh https://charts.chaos-mesh.org\nhelm install chaos-mesh chaos-mesh/chaos-mesh --version 2.8.10 --namespace chaos-mesh --create-namespace\n",
       "repo": "chaos-mesh/chaos-mesh",
       "status": "incubating"
+    },
+    {
+      "project": "chaosblade",
+      "namespaces": "chaosblade",
+      "install": "helm install chaosblade-operator https://github.com/chaosblade-io/chaosblade-operator/releases/download/v1.8.0/chaosblade-operator-amd64-1.8.0.tgz --namespace chaosblade --create-namespace\n",
+      "repo": "chaosblade-io/chaosblade",
+      "status": "sandbox"
     },
     {
       "project": "cloudnativepg",
@@ -188,6 +202,13 @@
       "install": "helm repo add dragonfly https://dragonflyoss.github.io/helm-charts\nhelm install dragonfly dragonfly/dragonfly --version 1.11.4 --set seedClient.resources.requests.cpu=250m --set seedClient.resources.requests.memory=512Mi --namespace dragonfly-system --create-namespace\n",
       "repo": "dragonflyoss/dragonfly",
       "status": "graduated"
+    },
+    {
+      "project": "easegress",
+      "namespaces": "easegress",
+      "install": "helm repo add easegress https://easegress-io.github.io/easegress-helm-charts\nhelm install easegress easegress/easegress --version 1.0.3 --namespace easegress --create-namespace\n",
+      "repo": "easegress-io/easegress",
+      "status": "sandbox"
     },
     {
       "project": "envoy",
@@ -283,7 +304,7 @@
     {
       "project": "in-toto",
       "namespaces": "in-toto",
-      "install": "helm repo add in-toto https://in-toto.github.io/helm-charts\nhelm install archivista in-toto/archivista --version 0.8.5 --namespace in-toto --create-namespace\n",
+      "install": "kubectl create namespace in-toto\nkubectl -n in-toto create deployment db --image=mysql:8.4 --port=3306\nkubectl -n in-toto set env deployment/db MYSQL_ROOT_PASSWORD=example MYSQL_DATABASE=testify\nkubectl -n in-toto expose deployment db\nkubectl -n in-toto rollout status deployment/db --timeout=15m\nfor i in $(seq 60); do kubectl -n in-toto exec deployment/db -- mysqladmin ping -h 127.0.0.1 -uroot -pexample --silent && break; sleep 5; done\nhelm repo add in-toto https://in-toto.github.io/helm-charts\nhelm install archivista in-toto/archivista --version 0.8.5 --namespace in-toto --set 'deployment.env[0].name=ARCHIVISTA_LISTEN_ON' --set 'deployment.env[0].value=tcp://0.0.0.0:8082' --set 'deployment.env[1].name=ARCHIVISTA_ENABLE_SPIFFE' --set-string 'deployment.env[1].value=false'\n",
       "repo": "in-toto/in-toto",
       "status": "graduated"
     },
@@ -400,6 +421,13 @@
       "status": "graduated"
     },
     {
+      "project": "koordinator",
+      "namespaces": "koordinator",
+      "install": "helm repo add koordinator-sh https://koordinator-sh.github.io/charts\nhelm install koordinator koordinator-sh/koordinator --version 1.8.0 --namespace koordinator --create-namespace\n",
+      "repo": "koordinator-sh/koordinator",
+      "status": "sandbox"
+    },
+    {
       "project": "krkn",
       "namespaces": "krkn-operator-system",
       "install": "helm install krkn-operator oci://quay.io/krkn-chaos/charts/krkn-operator --version 1.2.0 --namespace krkn-operator-system --create-namespace\n",
@@ -440,6 +468,13 @@
       "install": "helm repo add kubearmor https://kubearmor.github.io/charts\nhelm install kubearmor kubearmor/kubearmor --version v1.7.8 --namespace kubearmor --create-namespace\n",
       "repo": "kubearmor/kubearmor",
       "status": "sandbox"
+    },
+    {
+      "project": "kubeedge",
+      "namespaces": "kubeedge",
+      "install": "curl -fsSL https://github.com/kubeedge/kubeedge/archive/refs/tags/v1.23.1.tar.gz | tar -xz kubeedge-1.23.1/manifests/charts/cloudcore\nhelm install cloudcore kubeedge-1.23.1/manifests/charts/cloudcore --namespace kubeedge --create-namespace --set \"cloudCore.modules.cloudHub.advertiseAddress[0]=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type==\"InternalIP\")].address}')\"\n",
+      "repo": "kubeedge/kubeedge",
+      "status": "graduated"
     },
     {
       "project": "kubeelasti",
@@ -512,6 +547,13 @@
       "status": "graduated"
     },
     {
+      "project": "kubewarden",
+      "namespaces": "kubewarden",
+      "install": "helm repo add kubewarden https://charts.kubewarden.io\nhelm install kubewarden-crds kubewarden/kubewarden-crds --version 1.28.0 --namespace kubewarden --create-namespace\nhelm install kubewarden-controller kubewarden/kubewarden-controller --version 5.14.0 --namespace kubewarden --wait\nhelm install kubewarden-defaults kubewarden/kubewarden-defaults --version 3.14.0 --namespace kubewarden\n",
+      "repo": "kubewarden/adm-controller",
+      "status": "sandbox"
+    },
+    {
       "project": "kuma",
       "namespaces": "kuma",
       "install": "helm repo add kuma https://kumahq.github.io/charts\nhelm install kuma kuma/kuma --version 3.0.1 --namespace kuma --create-namespace\n",
@@ -537,6 +579,13 @@
       "namespaces": "kyverno",
       "install": "helm repo add kyverno https://kyverno.github.io/kyverno\nhelm install kyverno kyverno/kyverno --version 3.10.0 --namespace kyverno --create-namespace\n",
       "repo": "kyverno/kyverno",
+      "status": "graduated"
+    },
+    {
+      "project": "linkerd",
+      "namespaces": "linkerd",
+      "install": "curl -fsSL -o linkerd https://github.com/linkerd/linkerd2/releases/download/edge-26.12.5/linkerd2-cli-edge-26.12.5-linux-amd64\nchmod +x linkerd\n./linkerd install --crds | kubectl apply -f -\n./linkerd install | kubectl apply -f -\n",
+      "repo": "linkerd/linkerd2",
       "status": "graduated"
     },
     {
@@ -580,6 +629,13 @@
       "install": "helm repo add metallb https://metallb.github.io/metallb\nhelm install metallb metallb/metallb --version 0.16.2 --namespace metallb --create-namespace\n",
       "repo": "metallb/metallb",
       "status": "sandbox"
+    },
+    {
+      "project": "microcks",
+      "namespaces": "microcks",
+      "install": "helm repo add microcks https://microcks.io/helm\nhelm install microcks microcks/microcks --version 1.16.0 --namespace microcks --create-namespace --set microcks.url=microcks.example.com --set keycloak.url=keycloak.example.com --set keycloak.privateUrl=http://microcks-keycloak.microcks.svc.cluster.local:8080\n",
+      "repo": "microcks/microcks",
+      "status": "incubating"
     },
     {
       "project": "nats",
@@ -659,10 +715,24 @@
       "status": "sandbox"
     },
     {
+      "project": "openkruise",
+      "namespaces": "kruise-system",
+      "install": "helm repo add openkruise https://openkruise.github.io/charts\nhelm install kruise openkruise/kruise --version 1.9.3 --set daemon.socketLocation=/run/k3s\n",
+      "repo": "openkruise/kruise",
+      "status": "incubating"
+    },
+    {
       "project": "openrl",
       "namespaces": "openrl-system",
       "install": "kubectl apply --server-side -f https://github.com/openrl-dev/openrl/releases/download/v0.1.2/openrl-lora.yaml\n",
       "repo": "openrl-dev/openrl",
+      "status": "sandbox"
+    },
+    {
+      "project": "openshell",
+      "namespaces": "openshell",
+      "install": "kubectl apply --server-side -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.15/sandbox.yaml\nkubectl wait --for=condition=Established crd --all --timeout=2m\nhelm install openshell oci://quay.io/ai-openshell/charts/openshell --version 0.1.0-pre.3 --namespace openshell --create-namespace\n",
+      "repo": "ai-openshell/openshell",
       "status": "sandbox"
     },
     {
@@ -712,6 +782,13 @@
       "namespaces": "piraeus-datastore",
       "install": "kubectl apply --server-side -f https://github.com/piraeusdatastore/piraeus-operator/releases/download/v2.12.1/manifest.yaml\nkubectl wait --for=condition=Established crd --all --timeout=2m\nkubectl wait pod --selector app.kubernetes.io/component=piraeus-operator --for=condition=Ready --namespace piraeus-datastore --timeout=10m\n",
       "repo": "piraeusdatastore/piraeus-operator",
+      "status": "sandbox"
+    },
+    {
+      "project": "radius",
+      "namespaces": "radius-system",
+      "install": "helm install radius oci://ghcr.io/radius-project/helm-chart/radius --version 0.63.0 --namespace radius-system --create-namespace\n",
+      "repo": "radius-project/radius",
       "status": "sandbox"
     },
     {
@@ -817,6 +894,13 @@
       "namespaces": "volcano-system",
       "install": "helm repo add volcano-sh https://volcano-sh.github.io/helm-charts\nhelm install volcano volcano-sh/volcano --version 1.16.1 --namespace volcano-system --create-namespace\n",
       "repo": "volcano-sh/volcano",
+      "status": "incubating"
+    },
+    {
+      "project": "wasmcloud",
+      "namespaces": "wasmcloud",
+      "install": "helm install wasmcloud oci://ghcr.io/wasmcloud/charts/runtime-operator --version 2.14.0 --namespace wasmcloud --create-namespace -f https://raw.githubusercontent.com/wasmCloud/wasmCloud/v2.14.0/charts/runtime-operator/values.local.yaml\n",
+      "repo": "wasmCloud/wasmCloud",
       "status": "incubating"
     },
     {

@@ -14,9 +14,34 @@ projects:
   #     helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
   #     helm install prometheus prometheus-community/prometheus --version 31.3.1 --namespace prometheus --create-namespace
 
+  aeraki-mesh/aeraki:
+    skip: true
+    reason: add-on to an Istio mesh; its chart is a local path in the repository and its last release (1.4.1) is from August 2023
+
+  agent-substrate/substrate:
+    skip: true
+    reason: needs a prepared PostgreSQL with connection Secrets, an object store and pod-certificate feature gates before its chart installs
+
+  # The chart refuses to install until the Agent Sandbox API is served, so its CRDs and controller come first.
+  ai-openshell/openshell:
+    namespaces: openshell
+    install: |
+      kubectl apply --server-side -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.15/sandbox.yaml
+      kubectl wait --for=condition=Established crd --all --timeout=2m
+      helm install openshell oci://quay.io/ai-openshell/charts/openshell --version 0.1.0-pre.3 --namespace openshell --create-namespace
+
   antrea-io/antrea:
     skip: true
     reason: CNI plugin
+
+  # The operator's quickstart: its manifest with the namespace filled in, then the example registry resource.
+  Apicurio/apicurio-registry:
+    namespaces: apicurio-registry
+    install: |
+      kubectl create namespace apicurio-registry
+      curl -fsSL https://raw.githubusercontent.com/Apicurio/apicurio-registry/3.3.7/operator/install/install.yaml | sed s/PLACEHOLDER_NAMESPACE/apicurio-registry/g | kubectl -n apicurio-registry apply -f -
+      kubectl wait --for=condition=Established crd --all --timeout=2m
+      kubectl -n apicurio-registry apply -f https://raw.githubusercontent.com/Apicurio/apicurio-registry/3.3.7/operator/controller/src/main/deploy/examples/simple.apicurioregistry3.yaml
 
   # The server needs Redis, Postgres and Pulsar, and exits when no login method is configured.
   armadaproject/armada:
@@ -38,6 +63,10 @@ projects:
     install: |
       helm repo add artifact-hub https://artifacthub.github.io/helm-charts
       helm install hub artifact-hub/artifact-hub --version 1.26.0 --namespace artifact-hub --create-namespace --set hub.deploy.initContainers.checkDbMigrator.image.tag=v1.36.2
+
+  bootc-dev/bootc:
+    skip: true
+    reason: boots and upgrades the host operating system from container images, not a cluster workload
 
   # The CRDs and the operator are two manifests, too far apart in the document for the discovery to pair.
   bpfman/bpfman:
@@ -74,9 +103,19 @@ projects:
     skip: true
     reason: library and command-line tool, nothing to install into a cluster
 
+  # The operator chart is a release asset, not in a chart repository.
+  chaosblade-io/chaosblade:
+    namespaces: chaosblade
+    install: |
+      helm install chaosblade-operator https://github.com/chaosblade-io/chaosblade-operator/releases/download/v1.8.0/chaosblade-operator-amd64-1.8.0.tgz --namespace chaosblade --create-namespace
+
   cilium/cilium:
     skip: true
     reason: CNI plugin
+
+  cloud-custodian/cloud-custodian:
+    skip: true
+    reason: rules engine run from the command line against cloud accounts; its admission-controller chart needs cert-manager and hand-written policies
 
   # persistenceMatchNode=None: without it the chart wants a node name for a local volume.
   clusterpedia-io/clusterpedia:
@@ -103,6 +142,14 @@ projects:
     skip: true
     reason: container runtime, not installed into a cluster
 
+  cubeFS/cubefs:
+    skip: true
+    reason: distributed storage; the chart needs labelled nodes and dedicated data disks on them
+
+  devfile/api:
+    skip: true
+    reason: API and specification for development workspaces, nothing to install into a cluster
+
   devspace-sh/devspace:
     skip: true
     reason: developer command-line tool, nothing to install into a cluster
@@ -113,6 +160,13 @@ projects:
     install: |
       helm repo add dragonfly https://dragonflyoss.github.io/helm-charts
       helm install dragonfly dragonfly/dragonfly --version 1.11.4 --set seedClient.resources.requests.cpu=250m --set seedClient.resources.requests.memory=512Mi --namespace dragonfly-system --create-namespace
+
+  # The chart repository moved with the project from megaease.github.io to easegress-io.github.io.
+  easegress-io/easegress:
+    namespaces: easegress
+    install: |
+      helm repo add easegress https://easegress-io.github.io/easegress-helm-charts
+      helm install easegress easegress/easegress --version 1.0.3 --namespace easegress --create-namespace
 
   # As Envoy Gateway. k3s brings the Gateway API CRDs already, in a newer version, and refuses the chart's older ones;
   # only Envoy's own are installed.
@@ -137,9 +191,31 @@ projects:
       helm repo add harbor https://helm.goharbor.io
       helm install harbor harbor/harbor --version 1.20.0 --namespace harbor --create-namespace
 
+  HolmesGPT/holmesgpt:
+    skip: true
+    reason: AI agent that needs the API key of an LLM provider
+
+  # Archivista, in-toto's attestation store. Its defaults expect a MySQL at "db" (root/example, database testify);
+  # the listen address and the SPIFFE switch are set as in the project's own compose file.
+  in-toto/in-toto:
+    namespaces: in-toto
+    install: |
+      kubectl create namespace in-toto
+      kubectl -n in-toto create deployment db --image=mysql:8.4 --port=3306
+      kubectl -n in-toto set env deployment/db MYSQL_ROOT_PASSWORD=example MYSQL_DATABASE=testify
+      kubectl -n in-toto expose deployment db
+      kubectl -n in-toto rollout status deployment/db --timeout=15m
+      for i in $(seq 60); do kubectl -n in-toto exec deployment/db -- mysqladmin ping -h 127.0.0.1 -uroot -pexample --silent && break; sleep 5; done
+      helm repo add in-toto https://in-toto.github.io/helm-charts
+      helm install archivista in-toto/archivista --version 0.8.5 --namespace in-toto --set 'deployment.env[0].name=ARCHIVISTA_LISTEN_ON' --set 'deployment.env[0].value=tcp://0.0.0.0:8082' --set 'deployment.env[1].name=ARCHIVISTA_ENABLE_SPIFFE' --set-string 'deployment.env[1].value=false'
+
   inclavare-containers/inclavare-containers:
     skip: true
     reason: container runtime, not installed into a cluster
+
+  interlink-hq/interLink:
+    skip: true
+    reason: virtual kubelet that runs pods on a remote resource; needs that remote side
 
   # The gateway chart alone has the placeholder image "auto", which only istiod fills in.
   istio/istio:
@@ -168,12 +244,36 @@ projects:
       helm repo add k8gb https://www.k8gb.io
       helm install k8gb k8gb/k8gb --version v1.1.0 --namespace k8gb --create-namespace
 
+  kagent-dev/kagent:
+    skip: true
+    reason: needs Agent Substrate and a prepared PostgreSQL with connection Secrets; the chart installs neither
+
+  kairos-io/kairos:
+    skip: true
+    reason: Linux distribution for the nodes, not installed into a cluster
+
   # No --wait: Helm 4 waits for a Job the chart deletes once it has run, and times out on it.
   karmada-io/karmada:
     namespaces: karmada-system
     install: |
       helm repo add karmada-charts https://raw.githubusercontent.com/karmada-io/karmada/master/charts
       helm install karmada karmada-charts/karmada --version v1.19.0 --namespace karmada-system --create-namespace --timeout 10m
+
+  kmesh-net/kmesh:
+    skip: true
+    reason: eBPF data plane that needs Istio in ambient mode underneath; its chart reference has no published version
+
+  konveyor/operator:
+    skip: true
+    reason: installed through the Operator Lifecycle Manager, and its Tackle resource needs RWX volumes, which the cluster's local-path storage does not offer
+
+  # The cloudcore chart is not in a chart repository; it is taken from the release's source tarball.
+  # The advertise address, which the chart requires, is the node's.
+  kubeedge/kubeedge:
+    namespaces: kubeedge
+    install: |
+      curl -fsSL https://github.com/kubeedge/kubeedge/archive/refs/tags/v1.23.1.tar.gz | tar -xz kubeedge-1.23.1/manifests/charts/cloudcore
+      helm install cloudcore kubeedge-1.23.1/manifests/charts/cloudcore --namespace kubeedge --create-namespace --set "cloudCore.modules.cloudHub.advertiseAddress[0]=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')"
 
   kubeovn/kube-ovn:
     skip: true
@@ -186,6 +286,39 @@ projects:
   kubernetes/kubernetes:
     skip: true
     reason: Core Kubernetes project, not installed via Helm into a cluster
+
+  # Three charts in order: the CRDs, the controller, then the default policy server, which needs the controller's webhook.
+  kubewarden/adm-controller:
+    namespaces: kubewarden
+    install: |
+      helm repo add kubewarden https://charts.kubewarden.io
+      helm install kubewarden-crds kubewarden/kubewarden-crds --version 1.28.0 --namespace kubewarden --create-namespace
+      helm install kubewarden-controller kubewarden/kubewarden-controller --version 5.14.0 --namespace kubewarden --wait
+      helm install kubewarden-defaults kubewarden/kubewarden-defaults --version 3.14.0 --namespace kubewarden
+
+  # The project's CLI renders its charts and creates the identity certificates the control plane needs.
+  linkerd/linkerd2:
+    namespaces: linkerd
+    install: |
+      curl -fsSL -o linkerd https://github.com/linkerd/linkerd2/releases/download/edge-26.12.5/linkerd2-cli-edge-26.12.5-linux-amd64
+      chmod +x linkerd
+      ./linkerd install --crds | kubectl apply -f -
+      ./linkerd install | kubectl apply -f -
+
+  llm-d/llm-d:
+    skip: true
+    reason: LLM inference serving stack; needs model servers on accelerators
+
+  metal3-io/baremetal-operator:
+    skip: true
+    reason: provisions bare-metal hosts; needs Ironic and machines with BMCs
+
+  # The two host names are required values; the private URL lets Microcks reach its Keycloak inside the cluster.
+  microcks/microcks:
+    namespaces: microcks
+    install: |
+      helm repo add microcks https://microcks.io/helm
+      helm install microcks microcks/microcks --version 1.16.0 --namespace microcks --create-namespace --set microcks.url=microcks.example.com --set keycloak.url=keycloak.example.com --set keycloak.privateUrl=http://microcks-keycloak.microcks.svc.cluster.local:8080
 
   oauth2-proxy/oauth2-proxy:
     namespaces: oauth2-proxy
@@ -208,6 +341,14 @@ projects:
       helm repo add opa-kube-mgmt https://open-policy-agent.github.io/kube-mgmt/charts
       helm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace
 
+  # The discovery found a tutorial's demo chart; this is the project's own. It creates kruise-system itself,
+  # and kruise-daemon is pointed at the directory of k3s's containerd socket.
+  openkruise/kruise:
+    namespaces: kruise-system
+    install: |
+      helm repo add openkruise https://openkruise.github.io/charts
+      helm install kruise openkruise/kruise --version 1.9.3 --set daemon.socketLocation=/run/k3s
+
   operator-framework/operator-sdk:
     skip: true
     reason: SDK and command-line tool, nothing to install into a cluster
@@ -215,6 +356,10 @@ projects:
   ovn-kubernetes/ovn-kubernetes:
     skip: true
     reason: CNI plugin
+
+  pixie-io/pixie:
+    skip: true
+    reason: needs a deploy key from a Pixie Cloud account
 
   podman-desktop/podman-desktop:
     skip: true
@@ -226,6 +371,12 @@ projects:
     install: |
       helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait
       helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace
+
+  # The chart that rad install uses; with its default settings it needs no cert-manager.
+  radius-project/radius:
+    namespaces: radius-system
+    install: |
+      helm install radius oci://ghcr.io/radius-project/helm-chart/radius --version 0.63.0 --namespace radius-system --create-namespace
 
   # Ratify is an external data provider of Gatekeeper, which has to be installed first.
   ratify-project/ratify:
@@ -253,9 +404,17 @@ projects:
     skip: true
     reason: specification, nothing to install into a cluster
 
+  sermant-io/Sermant:
+    skip: true
+    reason: Java agent loaded into application JVMs, not installed into a cluster
+
   tikv/tikv:
     skip: true
     reason: the only chart is the archived tikv-operator v0.1.0 from 2020, and its chart host charts.pingcap.org no longer resolves
+
+  tinkerbell/tinkerbell:
+    skip: true
+    reason: bare-metal provisioning; needs a routable public IP for its boot services and machines to provision
 
   # Without a storage provider the chart's default backup and snapshot locations are invalid; both are off.
   velero-io/velero:
@@ -263,6 +422,12 @@ projects:
     install: |
       helm repo add vmware-tanzu https://vmware-tanzu.github.io/helm-charts
       helm install velero vmware-tanzu/velero --version 12.2.6 --set backupsEnabled=false --set snapshotsEnabled=false --namespace velero --create-namespace
+
+  # As in the project's README, with the chart and its values overlay pinned to the same release.
+  wasmCloud/wasmCloud:
+    namespaces: wasmcloud
+    install: |
+      helm install wasmcloud oci://ghcr.io/wasmcloud/charts/runtime-operator --version 2.14.0 --namespace wasmcloud --create-namespace -f https://raw.githubusercontent.com/wasmCloud/wasmCloud/v2.14.0/charts/runtime-operator/values.local.yaml
 
   WasmEdge/WasmEdge:
     skip: true

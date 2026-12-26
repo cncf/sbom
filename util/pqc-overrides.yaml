@@ -13,32 +13,21 @@ projects:
   #     helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
   #     helm install prometheus prometheus-community/prometheus --version 31.3.1 --namespace prometheus --create-namespace --wait --timeout 10m
 
-  containerd/containerd:
-    skip: true
-    reason: container runtime, not installed into a cluster
-
-  cilium/cilium:
-    skip: true
-    reason: CNI plugin
-
-  kubernetes-sigs/kind:
-    skip: true
-    reason: Local Kubernetes cluster, not installed via Helm into a cluster
-
-  kubernetes/kubernetes:
-    skip: true
-    reason: Core Kubernetes project, not installed via Helm into a cluster
-
   antrea-io/antrea:
     skip: true
     reason: CNI plugin
 
-  # The chart's webhook certificates come from cert-manager, which has to be installed first.
-  projectcapsule/capsule:
-    namespaces: capsule-system
+  # The CRDs and the operator are two manifests, too far apart in the document for the discovery to pair.
+  bpfman/bpfman:
+    namespaces: bpfman
     install: |
-      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
-      helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace --wait --timeout 10m
+      kubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-crds-install.yaml
+      kubectl wait --for=condition=Established crd --all --timeout=2m
+      kubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-operator-install.yaml
+
+  buildpacks/pack:
+    skip: true
+    reason: command-line tool, nothing to install into a cluster
 
   # Chart 1.6.7 sets fsGroup on an init container; server-side apply, Helm 4's default, rejects it.
   cadence-workflow/cadence:
@@ -51,71 +40,13 @@ projects:
     skip: true
     reason: the chart repository's index lists a digest that does not match the chart file, so Helm 4 refuses to install it
 
-  runatlantis/atlantis:
+  cdk8s-team/cdk8s:
     skip: true
-    reason: needs VCS credentials; with the chart's defaults the pod exits asking for --gh-user/--gh-token or an equivalent
+    reason: library and command-line tool, nothing to install into a cluster
 
-  etcd-io/etcd:
+  cilium/cilium:
     skip: true
-    reason: Core etcd project, not installed via Helm into a cluster
-
-  cri-o/cri-o:
-    skip: true
-    reason: container runtime, not installed into a cluster
-
-  coredns/coredns:
-    skip: true
-    reason: It's already installed on K3s
-
-  # Projects from the review list of the discovery, each installed once on a test cluster with Helm 4.
-
-  rook/rook:
-    namespaces: rook-ceph
-    install: |
-      helm repo add rook-release https://charts.rook.io/release
-      helm install rook-ceph rook-release/rook-ceph --version v1.21.5 --namespace rook-ceph --create-namespace --wait --timeout 10m
-
-  # No --wait: Helm 4 waits for a Job the chart deletes once it has run, and times out on it.
-  karmada-io/karmada:
-    namespaces: karmada-system
-    install: |
-      helm repo add karmada-charts https://raw.githubusercontent.com/karmada-io/karmada/master/charts
-      helm install karmada karmada-charts/karmada --version v1.19.0 --namespace karmada-system --create-namespace --timeout 10m
-
-  # OPA as an admission controller, the chart the project publishes for a cluster.
-  open-policy-agent/opa:
-    namespaces: opa
-    install: |
-      helm repo add opa-kube-mgmt https://open-policy-agent.github.io/kube-mgmt/charts
-      helm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace --wait --timeout 10m
-
-  k8gb-io/k8gb:
-    namespaces: k8gb
-    install: |
-      helm repo add k8gb https://www.k8gb.io
-      helm install k8gb k8gb/k8gb --version v1.1.0 --namespace k8gb --create-namespace --wait --timeout 10m
-
-  # The operator; its webhook certificates come from cert-manager, which has to be installed first.
-  open-feature/spec:
-    namespaces: open-feature-operator-system
-    install: |
-      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
-      helm repo add openfeature https://open-feature.github.io/open-feature-operator
-      helm install open-feature-operator openfeature/open-feature-operator --version v0.9.4 --namespace open-feature-operator-system --create-namespace --wait --timeout 10m
-
-  oauth2-proxy/oauth2-proxy:
-    namespaces: oauth2-proxy
-    install: |
-      helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
-      helm install oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 --namespace oauth2-proxy --create-namespace --wait --timeout 10m
-
-  # The CRDs and the operator are two manifests, too far apart in the document for the discovery to pair.
-  bpfman/bpfman:
-    namespaces: bpfman
-    install: |
-      kubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-crds-install.yaml
-      kubectl wait --for=condition=Established crd --all --timeout=2m
-      kubectl apply -f https://github.com/bpfman/bpfman-operator/releases/download/v0.6.0/bpfman-operator-install.yaml
+    reason: CNI plugin
 
   # persistenceMatchNode=None: without it the chart wants a node name for a local volume.
   clusterpedia-io/clusterpedia:
@@ -124,47 +55,60 @@ projects:
       helm repo add clusterpedia https://clusterpedia-io.github.io/clusterpedia-helm
       helm install clusterpedia clusterpedia/clusterpedia --version 2.11.0 --set installCRDs=true --set persistenceMatchNode=None --namespace clusterpedia-system --create-namespace --wait --timeout 10m
 
-  # Projects from the review list that are not installed into a cluster.
-
-  buildpacks/pack:
+  containerd/containerd:
     skip: true
-    reason: command-line tool, nothing to install into a cluster
+    reason: container runtime, not installed into a cluster
 
-  operator-framework/operator-sdk:
+  coredns/coredns:
     skip: true
-    reason: SDK and command-line tool, nothing to install into a cluster
+    reason: It's already installed on K3s
 
-  cdk8s-team/cdk8s:
+  cri-o/cri-o:
     skip: true
-    reason: library and command-line tool, nothing to install into a cluster
+    reason: container runtime, not installed into a cluster
 
   devspace-sh/devspace:
     skip: true
     reason: developer command-line tool, nothing to install into a cluster
 
+  # Each of the three seed clients requests 8 CPU and 16Gi by default, more than the runner has.
+  dragonflyoss/dragonfly:
+    namespaces: dragonfly-system
+    install: |
+      helm repo add dragonfly https://dragonflyoss.github.io/helm-charts
+      helm install dragonfly dragonfly/dragonfly --version 1.11.4 --set seedClient.resources.requests.cpu=250m --set seedClient.resources.requests.memory=512Mi --namespace dragonfly-system --create-namespace --wait --timeout 10m
+
+  envoyproxy/envoy:
+    skip: true
+    reason: the chart's Gateway API CRDs conflict with the ones this k3s cluster installs itself
+
+  etcd-io/etcd:
+    skip: true
+    reason: Core etcd project, not installed via Helm into a cluster
+
   getporter/porter:
     skip: true
     reason: command-line tool, nothing to install into a cluster
 
-  score-spec/spec:
-    skip: true
-    reason: specification, nothing to install into a cluster
-
-  podman-desktop/podman-desktop:
-    skip: true
-    reason: desktop application, not installed into a cluster
-
-  WasmEdge/WasmEdge:
-    skip: true
-    reason: WebAssembly runtime, not installed into a cluster
+  # The discovery took an example chart from the docs (oci://demo.goharbor.io/oci/demo); this is the project's own.
+  goharbor/harbor:
+    namespaces: harbor
+    install: |
+      helm repo add harbor https://helm.goharbor.io
+      helm install harbor harbor/harbor --version 1.20.0 --namespace harbor --create-namespace --wait --timeout 10m
 
   inclavare-containers/inclavare-containers:
     skip: true
     reason: container runtime, not installed into a cluster
 
-  k3s-io/k3s:
-    skip: true
-    reason: Kubernetes distribution; the scan itself runs on it
+  # The gateway chart alone has the placeholder image "auto", which only istiod fills in.
+  istio/istio:
+    namespaces: istio-system istio-ingress
+    install: |
+      helm repo add istio https://blob.istio.io/istio-release/charts
+      helm install istio-base istio/base --version 1.32.2 --namespace istio-system --create-namespace --wait --timeout 10m
+      helm install istiod istio/istiod --version 1.32.2 --namespace istio-system --wait --timeout 10m
+      helm install istio-ingressgateway istio/gateway --version 1.32.2 --namespace istio-ingress --create-namespace --wait --timeout 10m
 
   k0sproject/k0s:
     skip: true
@@ -174,6 +118,105 @@ projects:
     skip: true
     reason: Kubernetes distribution, not installed into a cluster
 
+  k3s-io/k3s:
+    skip: true
+    reason: Kubernetes distribution; the scan itself runs on it
+
+  k8gb-io/k8gb:
+    namespaces: k8gb
+    install: |
+      helm repo add k8gb https://www.k8gb.io
+      helm install k8gb k8gb/k8gb --version v1.1.0 --namespace k8gb --create-namespace --wait --timeout 10m
+
+  # No --wait: Helm 4 waits for a Job the chart deletes once it has run, and times out on it.
+  karmada-io/karmada:
+    namespaces: karmada-system
+    install: |
+      helm repo add karmada-charts https://raw.githubusercontent.com/karmada-io/karmada/master/charts
+      helm install karmada karmada-charts/karmada --version v1.19.0 --namespace karmada-system --create-namespace --timeout 10m
+
+  kubernetes-sigs/kind:
+    skip: true
+    reason: Local Kubernetes cluster, not installed via Helm into a cluster
+
+  kubernetes/kubernetes:
+    skip: true
+    reason: Core Kubernetes project, not installed via Helm into a cluster
+
+  oauth2-proxy/oauth2-proxy:
+    namespaces: oauth2-proxy
+    install: |
+      helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
+      helm install oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 --namespace oauth2-proxy --create-namespace --wait --timeout 10m
+
+  # The operator; its webhook certificates come from cert-manager, which has to be installed first.
+  open-feature/spec:
+    namespaces: open-feature-operator-system
+    install: |
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
+      helm repo add openfeature https://open-feature.github.io/open-feature-operator
+      helm install open-feature-operator openfeature/open-feature-operator --version v0.9.4 --namespace open-feature-operator-system --create-namespace --wait --timeout 10m
+
+  # OPA as an admission controller, the chart the project publishes for a cluster.
+  open-policy-agent/opa:
+    namespaces: opa
+    install: |
+      helm repo add opa-kube-mgmt https://open-policy-agent.github.io/kube-mgmt/charts
+      helm install opa-kube-mgmt opa-kube-mgmt/opa-kube-mgmt --version 11.0.14 --namespace opa --create-namespace --wait --timeout 10m
+
+  operator-framework/operator-sdk:
+    skip: true
+    reason: SDK and command-line tool, nothing to install into a cluster
+
   ovn-kubernetes/ovn-kubernetes:
     skip: true
     reason: CNI plugin
+
+  podman-desktop/podman-desktop:
+    skip: true
+    reason: desktop application, not installed into a cluster
+
+  # The chart's webhook certificates come from cert-manager, which has to be installed first.
+  projectcapsule/capsule:
+    namespaces: capsule-system
+    install: |
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --set crds.enabled=true --version v1.22.0 --namespace cert-manager --create-namespace --wait --timeout 10m
+      helm install capsule oci://ghcr.io/projectcapsule/charts/capsule --version 0.16.1 --namespace capsule-system --create-namespace --wait --timeout 10m
+
+  # Ratify is an external data provider of Gatekeeper, which has to be installed first.
+  ratify-project/ratify:
+    namespaces: gatekeeper-system
+    install: |
+      helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts
+      helm install gatekeeper gatekeeper/gatekeeper --version 3.24.0 --set enableExternalData=true --set validatingWebhookTimeoutSeconds=5 --set mutatingWebhookTimeoutSeconds=2 --set externaldataProviderResponseCacheTTL=10s --namespace gatekeeper-system --create-namespace --wait --timeout 10m
+      helm repo add ratify https://notaryproject.github.io/ratify
+      helm install ratify ratify/ratify --version 1.15.11 --set featureFlags.RATIFY_CERT_ROTATION=true --namespace gatekeeper-system --wait --timeout 10m
+
+  rook/rook:
+    namespaces: rook-ceph
+    install: |
+      helm repo add rook-release https://charts.rook.io/release
+      helm install rook-ceph rook-release/rook-ceph --version v1.21.5 --namespace rook-ceph --create-namespace --wait --timeout 10m
+
+  runatlantis/atlantis:
+    skip: true
+    reason: needs VCS credentials; with the chart's defaults the pod exits asking for --gh-user/--gh-token or an equivalent
+
+  score-spec/spec:
+    skip: true
+    reason: specification, nothing to install into a cluster
+
+  tikv/tikv:
+    skip: true
+    reason: the only chart is the archived tikv-operator v0.1.0 from 2020, and its chart host charts.pingcap.org no longer resolves
+
+  # Without a storage provider the chart's default backup and snapshot locations are invalid; both are off.
+  velero-io/velero:
+    namespaces: velero
+    install: |
+      helm repo add vmware-tanzu https://vmware-tanzu.github.io/helm-charts
+      helm install velero vmware-tanzu/velero --version 12.2.6 --set backupsEnabled=false --set snapshotsEnabled=false --namespace velero --create-namespace --wait --timeout 10m
+
+  WasmEdge/WasmEdge:
+    skip: true
+    reason: WebAssembly runtime, not installed into a cluster

@@ -178,7 +178,7 @@
     {
       "project": "dragonfly",
       "namespaces": "dragonfly-system",
-      "install": "helm repo add dragonfly https://dragonflyoss.github.io/helm-charts\nhelm install dragonfly dragonfly/dragonfly --set client.config.proxy.prefetch=true,seedClient.config.proxy.prefetch=true --version 1.11.4 --namespace dragonfly-system --create-namespace --wait --timeout 10m\n",
+      "install": "helm repo add dragonfly https://dragonflyoss.github.io/helm-charts\nhelm install dragonfly dragonfly/dragonfly --version 1.11.4 --set seedClient.resources.requests.cpu=250m --set seedClient.resources.requests.memory=512Mi --namespace dragonfly-system --create-namespace --wait --timeout 10m\n",
       "repo": "dragonflyoss/dragonfly",
       "status": "graduated"
     },
@@ -188,13 +188,6 @@
       "install": "helm repo add easegress https://megaease.github.io/easegress-helm-charts\nhelm install easegress easegress/easegress --namespace easegress --create-namespace --wait --timeout 10m\n",
       "repo": "easegress-io/easegress",
       "status": "sandbox"
-    },
-    {
-      "project": "envoy",
-      "namespaces": "envoy-gateway-system",
-      "install": "helm install eg oci://docker.io/envoyproxy/gateway-helm --version 1.10.1 --namespace envoy-gateway-system --create-namespace --wait --timeout 10m\n",
-      "repo": "envoyproxy/envoy",
-      "status": "graduated"
     },
     {
       "project": "eraser",
@@ -255,7 +248,7 @@
     {
       "project": "harbor",
       "namespaces": "harbor",
-      "install": "helm install harbor oci://demo.goharbor.io/oci/demo --version 0.1.0 --namespace harbor --create-namespace --wait --timeout 10m\n",
+      "install": "helm repo add harbor https://helm.goharbor.io\nhelm install harbor harbor/harbor --version 1.20.0 --namespace harbor --create-namespace --wait --timeout 10m\n",
       "repo": "goharbor/harbor",
       "status": "graduated"
     },
@@ -296,8 +289,8 @@
     },
     {
       "project": "istio",
-      "namespaces": "istio",
-      "install": "helm repo add istio https://blob.istio.io/istio-release/charts\nhelm install istio-ingressgateway istio/gateway --version 1.32.2 --namespace istio --create-namespace --wait --timeout 10m\n",
+      "namespaces": "istio-system istio-ingress",
+      "install": "helm repo add istio https://blob.istio.io/istio-release/charts\nhelm install istio-base istio/base --version 1.32.2 --namespace istio-system --create-namespace --wait --timeout 10m\nhelm install istiod istio/istiod --version 1.32.2 --namespace istio-system --wait --timeout 10m\nhelm install istio-ingressgateway istio/gateway --version 1.32.2 --namespace istio-ingress --create-namespace --wait --timeout 10m\n",
       "repo": "istio/istio",
       "status": "graduated"
     },
@@ -771,6 +764,13 @@
       "status": "sandbox"
     },
     {
+      "project": "ratify",
+      "namespaces": "gatekeeper-system",
+      "install": "helm repo add gatekeeper https://open-policy-agent.github.io/gatekeeper/charts\nhelm install gatekeeper gatekeeper/gatekeeper --version 3.24.0 --set enableExternalData=true --set validatingWebhookTimeoutSeconds=5 --set mutatingWebhookTimeoutSeconds=2 --set externaldataProviderResponseCacheTTL=10s --namespace gatekeeper-system --create-namespace --wait --timeout 10m\nhelm repo add ratify https://notaryproject.github.io/ratify\nhelm install ratify ratify/ratify --version 1.15.11 --set featureFlags.RATIFY_CERT_ROTATION=true --namespace gatekeeper-system --wait --timeout 10m\n",
+      "repo": "ratify-project/ratify",
+      "status": "sandbox"
+    },
+    {
       "project": "rook",
       "namespaces": "rook-ceph",
       "install": "helm repo add rook-release https://charts.rook.io/release\nhelm install rook-ceph rook-release/rook-ceph --version v1.21.5 --namespace rook-ceph --create-namespace --wait --timeout 10m\n",
@@ -841,13 +841,6 @@
       "status": "sandbox"
     },
     {
-      "project": "tikv",
-      "namespaces": "tikv-operator",
-      "install": "helm repo add pingcap https://charts.pingcap.org\nhelm install tikv-operator pingcap/tikv-operator --version v0.1.0 --namespace tikv-operator --create-namespace --wait --timeout 10m\n",
-      "repo": "tikv/tikv",
-      "status": "graduated"
-    },
-    {
       "project": "trickster",
       "namespaces": "trickster",
       "install": "helm install trickster oci://ghcr.io/trickstercache/charts/trickster --version 2.1.0 --namespace trickster --create-namespace --wait --timeout 10m\n",
@@ -859,6 +852,13 @@
       "namespaces": "kube-system",
       "install": "kubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/v0.8.2/deployment/urunc-deploy/urunc-rbac/urunc-rbac.yaml\nkubectl apply -f https://raw.githubusercontent.com/urunc-dev/urunc/v0.8.2/deployment/urunc-deploy/urunc-deploy/base/urunc-deploy.yaml\n",
       "repo": "urunc-dev/urunc",
+      "status": "sandbox"
+    },
+    {
+      "project": "velero",
+      "namespaces": "velero",
+      "install": "helm repo add vmware-tanzu https://vmware-tanzu.github.io/helm-charts\nhelm install velero vmware-tanzu/velero --version 12.2.6 --set backupsEnabled=false --set snapshotsEnabled=false --namespace velero --create-namespace --wait --timeout 10m\n",
+      "repo": "velero-io/velero",
       "status": "sandbox"
     },
     {

@@ -22,13 +22,14 @@ projects:
     skip: true
     reason: needs a prepared PostgreSQL with connection Secrets, an object store and pod-certificate feature gates before its chart installs
 
-  # The chart refuses to install until the Agent Sandbox API is served, so its CRDs and controller come first.
+  # The chart refuses to install until the Agent Sandbox API is served; its README installs this manifest first.
+  # 0.1.0-pre.3, the version the project's docs named, is no longer published.
   ai-openshell/openshell:
     namespaces: openshell
     install: |
       kubectl apply --server-side -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.15/sandbox.yaml
       kubectl wait --for=condition=Established crd --all --timeout=2m
-      helm install openshell oci://quay.io/ai-openshell/charts/openshell --version 0.1.0-pre.3 --namespace openshell --create-namespace
+      helm install openshell oci://quay.io/ai-openshell/charts/openshell --version 0.1.14 --namespace openshell --create-namespace
 
   antrea-io/antrea:
     skip: true
@@ -198,12 +199,13 @@ projects:
     skip: true
     reason: Core etcd project, not installed via Helm into a cluster
 
-  # The chart's objects are hard-wired to fluid-system, which the project's guide creates first.
+  # The chart's objects are hard-wired to fluid-system, which the project's guide creates first. With node
+  # authorization the CSI plugin mounts /etc/kubernetes/kubelet.conf, a kubeadm path that k3s does not have.
   fluid-cloudnative/fluid:
     namespaces: fluid-system
     install: |
       helm repo add fluid https://fluid-cloudnative.github.io/charts
-      helm install fluid fluid/fluid --version 1.0.8 --namespace fluid-system --create-namespace
+      helm install fluid fluid/fluid --version 1.0.8 --namespace fluid-system --create-namespace --set csi.useNodeAuthorization=false
 
   getporter/porter:
     skip: true
@@ -215,6 +217,13 @@ projects:
     install: |
       helm repo add harbor https://helm.goharbor.io
       helm install harbor harbor/harbor --version 1.20.0 --namespace harbor --create-namespace
+
+  # By default two gateways request 2 CPU each, more than the runner has.
+  higress-group/higress:
+    namespaces: higress-system
+    install: |
+      helm repo add higress.io https://higress.io/helm-charts
+      helm install higress higress.io/higress --version 2.2.8 --namespace higress-system --create-namespace --set global.hub=higress-registry.us-west-1.cr.aliyuncs.com --set higress-core.gateway.replicas=1 --set higress-core.gateway.resources.requests.cpu=500m
 
   HolmesGPT/holmesgpt:
     skip: true
@@ -312,10 +321,15 @@ projects:
       helm install kserve-crd oci://ghcr.io/kserve/charts/kserve-crd --version v0.21.0 --namespace kserve --create-namespace
       helm install kserve-resources oci://ghcr.io/kserve/charts/kserve-resources --version v0.21.0 --namespace kserve --set kserve.controller.deploymentMode=Standard
 
-  # The operator exits without the Prometheus Operator's PodMonitor CRD.
+  # The prerequisites of the chart's README, cert-manager and Istio, and the Prometheus Operator CRDs: the operator
+  # exits when the EnvoyFilter or PodMonitor kind is missing. The Gateway API comes with the cluster.
   kuadrant/kuadrant-operator:
     namespaces: kuadrant-system
     install: |
+      helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.22.0 --namespace cert-manager --create-namespace --set crds.enabled=true --wait
+      helm repo add istio https://blob.istio.io/istio-release/charts
+      helm install istio-base istio/base --version 1.32.2 --namespace istio-system --create-namespace
+      helm install istiod istio/istiod --version 1.32.2 --namespace istio-system --wait
       helm install prometheus-operator-crds oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds --version 34.0.0 --namespace kuadrant-system --create-namespace
       helm repo add kuadrant https://kuadrant.io/helm-charts
       helm install kuadrant-operator kuadrant/kuadrant-operator --version 1.6.3 --namespace kuadrant-system
@@ -328,9 +342,22 @@ projects:
       curl -fsSL https://github.com/kubeedge/kubeedge/archive/refs/tags/v1.23.1.tar.gz | tar -xz kubeedge-1.23.1/manifests/charts/cloudcore
       helm install cloudcore kubeedge-1.23.1/manifests/charts/cloudcore --namespace kubeedge --create-namespace --set "cloudCore.modules.cloudHub.advertiseAddress[0]=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')"
 
+  # The chart passes --log_file_max_size without a value (it has no default for logFileMaxSize), and the agent exits on it.
+  kubefleet-dev/kubefleet:
+    namespaces: fleet-system
+    install: |
+      helm install hub-agent oci://ghcr.io/kubefleet-dev/kubefleet/charts/hub-agent --version 0.3.2 --namespace fleet-system --create-namespace --set logFileMaxSize=1800
+
   kubeovn/kube-ovn:
     skip: true
     reason: CNI plugin
+
+  # Two replicas with hard anti-affinity by default; the cluster has one node.
+  kuberhealthy/kuberhealthy:
+    namespaces: kuberhealthy
+    install: |
+      helm repo add kuberhealthy https://raw.githubusercontent.com/kuberhealthy/kuberhealthy-helm/main
+      helm install kuberhealthy kuberhealthy/kuberhealthy --version 1.2.1 --namespace kuberhealthy --create-namespace --set deployment.replicas=1
 
   kubernetes-sigs/kind:
     skip: true
@@ -404,6 +431,14 @@ projects:
       helm repo add opencost https://opencost.github.io/opencost-helm-chart
       helm install opencost opencost/opencost --version 2.5.37 --namespace opencost --create-namespace
 
+  # The replicated engine (etcd, NATS) and the logging stack run three replicas with anti-affinity; the cluster has
+  # one node. The local engines stay.
+  openebs/openebs:
+    namespaces: openebs
+    install: |
+      helm repo add openebs https://openebs.github.io/openebs
+      helm install openebs openebs/openebs --version 4.6.2 --namespace openebs --create-namespace --set engines.replicated.mayastor.enabled=false --set loki.enabled=false --set alloy.enabled=false
+
   OpenFunction/OpenFunction:
     skip: true
     reason: the chart installs an old Gateway API CRD that the cluster's safe-upgrade admission policy forbids
@@ -415,6 +450,14 @@ projects:
     install: |
       helm repo add openkruise https://openkruise.github.io/charts
       helm install kruise openkruise/kruise --version 1.9.3 --set daemon.socketLocation=/run/k3s
+
+  # The manifest claims a 1Ti shared volume of the class standard-rwx, which the cluster does not have; a host
+  # path volume of that class stands in for it.
+  openrl-dev/openrl:
+    namespaces: openrl-system
+    install: |
+      echo '{"apiVersion":"v1","kind":"List","items":[{"apiVersion":"storage.k8s.io/v1","kind":"StorageClass","metadata":{"name":"standard-rwx"},"provisioner":"kubernetes.io/no-provisioner"},{"apiVersion":"v1","kind":"PersistentVolume","metadata":{"name":"open-rl-shared"},"spec":{"storageClassName":"standard-rwx","capacity":{"storage":"1Ti"},"accessModes":["ReadWriteMany"],"hostPath":{"path":"/var/lib/open-rl-shared","type":"DirectoryOrCreate"}}}]}' | kubectl apply -f -
+      kubectl apply --server-side -f https://github.com/openrl-dev/openrl/releases/download/v0.1.2/openrl-lora.yaml
 
   operator-framework/operator-sdk:
     skip: true

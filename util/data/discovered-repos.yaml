@@ -20,7 +20,7 @@
 metadata:
   description: Additional subproject repositories discovered in CNCF project organizations. These repos have releases and contain supported package manifests (Go, Cargo, npm, pip, Maven, gem, Dockerfile, etc.).
   auto_generated: true
-  last_updated: "2026-12-21T04:34:23Z"
+  last_updated: "2026-12-28T04:31:49Z"
 repositories:
   - owner: aeraki-mesh
     repo: meta-protocol-proxy
@@ -2279,6 +2279,14 @@ repositories:
     parent_project: Cloud Custodian
     parent_repo: cloud-custodian/cloud-custodian
   - owner: cloudevents
+    repo: sdk-go
+    name: sdk-go
+    category: messaging
+    project_status: graduated
+    discovered_by: org-scan from cloudevents/spec
+    parent_project: CloudEvents
+    parent_repo: cloudevents/spec
+  - owner: cloudevents
     repo: sdk-java
     name: sdk-java
     category: messaging
@@ -2289,6 +2297,14 @@ repositories:
   - owner: cloudevents
     repo: sdk-javascript
     name: sdk-javascript
+    category: messaging
+    project_status: graduated
+    discovered_by: org-scan from cloudevents/spec
+    parent_project: CloudEvents
+    parent_repo: cloudevents/spec
+  - owner: cloudevents
+    repo: sdk-python
+    name: sdk-python
     category: messaging
     project_status: graduated
     discovered_by: org-scan from cloudevents/spec
@@ -2657,6 +2673,14 @@ repositories:
   - owner: containerd
     repo: btrfs
     name: btrfs
+    category: ml-platform
+    project_status: graduated
+    discovered_by: org-scan from containerd/containerd
+    parent_project: containerd
+    parent_repo: containerd/containerd
+  - owner: containerd
+    repo: callscreen
+    name: callscreen
     category: ml-platform
     project_status: graduated
     discovered_by: org-scan from containerd/containerd
